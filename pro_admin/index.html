@@ -1,4 +1,4 @@
-
+admin file for Lumina Luxury Hotel Admin Panel. This is the main admin interface for managing bookings, staff, rooms, and finances. It includes a login system, role-based access control, and various tabs for different functionalities.
 <!DOCTYPE html>
 <html>
 <head>
@@ -688,25 +688,44 @@ async function saveSection(sectionName, sectionData){
   alert(sectionName + ' Saved! ✅ Reflected in website.');
 }
 
+
+
 // ===== WEBSITE EDITOR - FULL =====
 let editorConfig = { rooms:[], hotel:{}, home:{}, why:[], reviews:[], about:{}, food:[], pool:{}, payments:{}, policies:{} };
 
 async function uploadImageFromPhone(inputId, previewId, hiddenId){
-  const file = document.getElementById(inputId).files[0];
+  const input = document.getElementById(inputId);
+  const file = input?.files?.[0];
   if(!file) return;
+  // Block big file before e hang Apps Script
+  if(file.size > 4*1024*1024){
+    alert('Picture too big! Pick picture below 4MB. Your own: ' + (file.size/1024/1024).toFixed(1) + 'MB');
+    input.value = '';
+    return;
+  }
   const preview = document.getElementById(previewId);
   if(preview) preview.innerHTML = '⏳ Uploading... Wait...';
-  const reader = new FileReader();
-  reader.onload = async (ev)=>{
-    const base64 = ev.target.result.split(',')[1];
+  try{
+    const base64 = await new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = ev => resolve(ev.target.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
     const res = await fetch(SCRIPT_URL,{method:'POST', body: JSON.stringify({action:'uploadWebsiteImage', base64, name: file.name, mime: file.type, folder:'Lumina Website Images'})});
     const data = await res.json().catch(()=>({}));
-    if(data.ok){
-      document.getElementById(hiddenId).value = data.url;
-      if(preview) preview.innerHTML = `<img src="${data.url}" style="width:100%;height:140px;object-fit:cover;border-radius:10px;"><p style="font-size:11px;color:green;">✅ Uploaded!</p>`;
-    } else alert('Upload failed: '+(data.error||'try again'));
-  };
-  reader.readAsDataURL(file);
+    if(data.ok && data.url){
+      const hidden = document.getElementById(hiddenId);
+      if(hidden) hidden.value = data.url;
+      if(preview) preview.innerHTML = `<img src="${data.url}" style="width:100%;height:140px;object-fit:cover;border-radius:10px;"><p style="font-size:11px;color:green;">✅ Uploaded! Now press SAVE.</p>`;
+    } else {
+      throw new Error(data.error || 'Upload failed');
+    }
+  }catch(e){
+    if(preview) preview.innerHTML = `<p style="color:#991b1b;font-size:12px;">❌ Upload failed: ${e.message} — Try smaller picture or try again.</p>`;
+    alert('Upload failed: ' + e.message);
+    if(input) input.value = '';
+  }
 }
 // === MARK MONEY PAGE ONLY ===
 function markMoneyPage(tabName){
@@ -762,7 +781,7 @@ function collectHotelContacts(){
 function renderWhyEditor(){
   const el = document.getElementById('ed-whyList');
   if(!el) return;
-  el.innerHTML = editorConfig.why.map((w,i)=>`
+  el.innerHTML = editorConfig.whyList.map((w,i)=>`
     <div style="border:1px solid #eee;padding:12px;border-radius:12px;margin-bottom:10px;">
       <div style="display:flex;justify-content:space-between;"><b>Card ${i+1}</b><button type="button" onclick="deleteWhyCard(${i})" style="background:#fee2e2;border:none;padding:5px 10px;border-radius:8px;color:#991b1b;font-weight:800;">Delete</button></div>
       <label>Tag</label><input id="ed-why-tag-${i}" value="${w.tag||''}" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ddd;margin:4px 0;">
@@ -776,18 +795,18 @@ function renderWhyEditor(){
 }
 function addWhyCard(){
   // First collect wetin user don type, so e no lose am
-  editorConfig.why = collectWhyFromEditor();
-  editorConfig.why.push({tag:"NEW", title:"New Card", desc:"", img:""});
+  editorConfig.whyList = collectWhyFromEditor();
+  editorConfig.whyList.push({tag:"NEW", title:"New Card", desc:"", img:""});
   renderWhyEditor();
 }
 function deleteWhyCard(i){
   if(!confirm("Delete this card?")) return;
-  editorConfig.why = collectWhyFromEditor();
-  editorConfig.why.splice(i,1);
+  editorConfig.whyList = collectWhyFromEditor();
+  editorConfig.whyList.splice(i,1);
   renderWhyEditor();
 }
 function collectWhyFromEditor(){
-  return editorConfig.why.map((w,i)=>({
+  return editorConfig.whyList.map((w,i)=>({
     tag: document.getElementById(`ed-why-tag-${i}`)?.value||"",
     title: document.getElementById(`ed-why-title-${i}`)?.value||"",
     desc: document.getElementById(`ed-why-desc-${i}`)?.value||"",
@@ -865,12 +884,6 @@ function deletePolicyField(i){
   editorConfig.policiesList = collectPolicies();
   editorConfig.policiesList.splice(i,1);
   renderPoliciesEditor();
-}
-function collectPolicies(){
-  return editorConfig.policiesList.map((p,i)=>({
-    title: document.getElementById(`ed-pol-title-${i}`)?.value||"",
-    value: document.getElementById(`ed-pol-value-${i}`)?.value||""
-  })).filter(p=>p.title.trim());
 }
 function savePoliciesOnly(){
   saveSection('Payments & Policies', { 
@@ -1227,7 +1240,7 @@ async function renderWebsiteEditor(){
   ];
   if(!editorConfig.pool) editorConfig.pool = {adult:5000, child:3000, family:15000};
   if(!editorConfig.payments) editorConfig.payments = {opayNumber:'9134435650', opayName:'Lumina Hotel'};
-  if(!editorConfig.why) editorConfig.why = [
+  if(!editorConfig.whyList) editorConfig.whyList = [
     {tag:'24HRS OPEN', title:'Infinity Pool + Sky Bar', desc:'Swim under the stars.', img:'https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=800&q=80'},
     {tag:"CHEF'S TABLE", title:'Nigerian Flavours, Elevated', desc:'From ofe nsala to continental.', img:'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&q=80'},
     {tag:'KING BEDS', title:'Sleep Like Royalty', desc:'Blackout curtains, rain shower.', img:'https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800&q=80'},
@@ -1424,8 +1437,6 @@ if(!editorConfig.whyList) editorConfig.whyList = [];
   renderPoliciesEditor();
   renderFoodEditor();
     renderRoomsEditorList();
-  renderReviewsEditorList();
-  renderWhyEditor();
   renderPoliciesEditor();
   renderFoodEditor();
   renderHotelContactsEditor();
@@ -1610,81 +1621,103 @@ function collectReviewsFromEditor(){
 }
 
 async function saveWebsiteEditorPart1(){
-  const why = editorConfig.why.map((w,i)=>({
-    tag: document.getElementById(`ed-why-tag-${i}`).value,
-    title: document.getElementById(`ed-why-title-${i}`).value,
-    desc: document.getElementById(`ed-why-desc-${i}`).value,
-    img: document.getElementById(`ed-why-img-${i}`).value
-  }));
-  const food = editorConfig.food.map((f,i)=>({
-    name: document.getElementById(`ed-food-name-${i}`).value,
-    price: Number(document.getElementById(`ed-food-price-${i}`).value||0)
-  }));
-   const rooms = collectRoomsFromEditor();
-const reviews = collectReviewsFromEditor();
-const about = {
-  title: document.getElementById('ed-aboutTitle')?.value||"",
-  story: document.getElementById('ed-aboutStory')?.value||"",
-  quote: document.getElementById('ed-aboutQuote')?.value||"",
-  img: document.getElementById('ed-aboutImg')?.value||"",
-  // NEW - the ones you just add for render
-  heroTitle: document.getElementById('ed-aboutHeroTitle')?.value||"",
-  heroSub: document.getElementById('ed-aboutHeroSub')?.value||"",
-  heroImg: document.getElementById('ed-aboutHeroImg')?.value||"",
-  stat1Val: document.getElementById('ed-stat1Val')?.value||"2018",
-  stat1Label: document.getElementById('ed-stat1Label')?.value||"Year Founded",
-  stat2Val: document.getElementById('ed-stat2Val')?.value||"120+",
-  stat2Label: document.getElementById('ed-stat2Label')?.value||"Luxury Rooms",
-  // Keep defaults for the ones we never add editor for yet - so website no break
-  stat3Val: (editorConfig.about||{}).stat3Val || "15k+",
-  stat3Label: (editorConfig.about||{}).stat3Label || "Happy Guests",
-  stat4Val: (editorConfig.about||{}).stat4Val || "4.9★",
-  stat4Label: (editorConfig.about||{}).stat4Label || "Guest Rating",
-  extra: (editorConfig.about||{}).extra || "",
-  choose1Title: (editorConfig.about||{}).choose1Title || "Luxury Rooms",
-  choose1Desc: (editorConfig.about||{}).choose1Desc || "",
-  choose2Title: (editorConfig.about||{}).choose2Title || "Signature Restaurant",
-  choose2Desc: (editorConfig.about||{}).choose2Desc || "",
-  choose3Title: (editorConfig.about||{}).choose3Title || "Safe & Secure",
-  choose3Desc: (editorConfig.about||{}).choose3Desc || "",
-  choose4Title: (editorConfig.about||{}).choose4Title || "Fast Service",
-  choose4Desc: (editorConfig.about||{}).choose4Desc || "",
-  ctaTitle: (editorConfig.about||{}).ctaTitle || "Ready to Experience Lumina?",
-  ctaSub: (editorConfig.about||{}).ctaSub || ""
-};
-  const newConfig = {
-    ...editorConfig,
-    rooms,
-    reviews,
-about,
-    hotel:{
-  name: document.getElementById('ed-hotelName').value,
-  whatsapp: document.getElementById('ed-whatsapp').value,
-  phone: document.getElementById('ed-phone').value,
-  email: document.getElementById('ed-email').value,
-  address: document.getElementById('ed-address').value,
-  instagram: document.getElementById('ed-ig').value,
-  facebook: document.getElementById('ed-fb').value,
-  tiktok: document.getElementById('ed-tk').value,
-  // NEW
-  hours: (editorConfig.hotel||{}).hours || "Check-in: 24hrs / Restaurant: 6am - 11pm",
-  mapLink: (editorConfig.hotel||{}).mapLink || "https://maps.google.com/?q=Ogige+Main+Market+Nsukka"
-},
-    home:{ heroTitle1: document.getElementById('ed-hero1').value, heroTitle2: document.getElementById('ed-hero2').value, heroSub: document.getElementById('ed-heroSub').value, badge: document.getElementById('ed-badge').value, promo: document.getElementById('ed-promo').value, heroImg: document.getElementById('ed-heroImg').value },
-    why, food,
-    pool:{ adult: Number(document.getElementById('ed-poolAdult').value||0), child: Number(document.getElementById('ed-poolChild').value||0), family: Number(document.getElementById('ed-poolFamily').value||0) },
-    payments:{ opayNumber: document.getElementById('ed-opayNum').value, opayName: document.getElementById('ed-opayName').value },
-    policies:{ checkin: document.getElementById('ed-checkinTime').value, checkout: document.getElementById('ed-checkoutTime').value, rules: document.getElementById('ed-rules').value, refund: document.getElementById('ed-refund').value },
- heroTitle: document.getElementById('ed-aboutHeroTitle')?.value||"",
-heroSub: document.getElementById('ed-aboutHeroSub')?.value||"",
-heroImg: document.getElementById('ed-aboutHeroImg')?.value||"",
-stat1Val: document.getElementById('ed-stat1Val')?.value||"",
-  };
-  await fetch(SCRIPT_URL,{method:'POST', body: JSON.stringify({action:'saveWebsiteConfig', config: newConfig})});
-  alert('Saved! ✅ Website go update in few seconds.');
-  editorConfig = newConfig;
-}
+  try{
+    // --- WHY: use whyList, no be why. Use ?. so e no crash if input miss ---
+    const whyList = (editorConfig.whyList || []).map((w,i)=>({
+      tag: document.getElementById(`ed-why-tag-${i}`)?.value || w.tag || "",
+      title: document.getElementById(`ed-why-title-${i}`)?.value || w.title || "",
+      desc: document.getElementById(`ed-why-desc-${i}`)?.value || w.desc || "",
+      img: document.getElementById(`ed-why-img-${i}`)?.value || w.img || ""
+    }));
 
+    // --- FOOD ---
+    const food = (editorConfig.food || []).map((f,i)=>({
+      name: document.getElementById(`ed-food-name-${i}`)?.value || f.name || "",
+      price: Number(document.getElementById(`ed-food-price-${i}`)?.value || f.price || 0)
+    }));
+
+    const rooms = collectRoomsFromEditor();
+    const reviews = collectReviewsFromEditor();
+
+    // --- ABOUT: no more ed-stat1Val, ed-stat2Val — dem no exist again ---
+    const about = {
+      title: document.getElementById('ed-aboutTitle')?.value || "",
+      story: document.getElementById('ed-aboutStory')?.value || "",
+      quote: document.getElementById('ed-aboutQuote')?.value || "",
+      img: document.getElementById('ed-aboutImg')?.value || "",
+      heroTitle: document.getElementById('ed-aboutHeroTitle')?.value || "",
+      heroSub: document.getElementById('ed-aboutHeroSub')?.value || "",
+      heroImg: document.getElementById('ed-aboutHeroImg')?.value || "",
+      // Keep old values if dem still dey, so website no break
+      extra: (editorConfig.about||{}).extra || "",
+      ctaTitle: (editorConfig.about||{}).ctaTitle || "Ready to Experience Lumina?",
+      ctaSub: (editorConfig.about||{}).ctaSub || ""
+    };
+
+    const newConfig = {
+      ...editorConfig,
+      rooms,
+      reviews,
+      about,
+      hotel:{
+        name: document.getElementById('ed-hotelName')?.value || "",
+        whatsapp: document.getElementById('ed-whatsapp')?.value || "",
+        phone: document.getElementById('ed-phone')?.value || "",
+        email: document.getElementById('ed-email')?.value || "",
+        address: document.getElementById('ed-address')?.value || "",
+        instagram: document.getElementById('ed-ig')?.value || "",
+        facebook: document.getElementById('ed-fb')?.value || "",
+        tiktok: document.getElementById('ed-tk')?.value || "",
+        hours: (editorConfig.hotel||{}).hours || "Check-in: 24hrs / Restaurant: 6am - 11pm",
+        mapLink: (editorConfig.hotel||{}).mapLink || "https://maps.google.com/?q=Ogige+Main+Market+Nsukka"
+      },
+      home:{
+        heroTitle1: document.getElementById('ed-hero1')?.value || "",
+        heroTitle2: document.getElementById('ed-hero2')?.value || "",
+        heroSub: document.getElementById('ed-heroSub')?.value || "",
+        badge: document.getElementById('ed-badge')?.value || "",
+        promo: document.getElementById('ed-promo')?.value || "",
+        heroImg: document.getElementById('ed-heroImg')?.value || "",
+        rating: document.getElementById('ed-heroRating')?.value || "",
+        ctaTitle: document.getElementById('ed-homeCtaTitle')?.value || ""
+      },
+      // ONLY whyList — delete the old "why" key so e no confuse Main Website
+      whyList,
+      food,
+      pool:{
+        adult: Number(document.getElementById('ed-poolAdult')?.value || 0),
+        child: Number(document.getElementById('ed-poolChild')?.value || 0),
+        family: Number(document.getElementById('ed-poolFamily')?.value || 0)
+      },
+      payments:{
+        opayNumber: document.getElementById('ed-opayNum')?.value || "",
+        opayName: document.getElementById('ed-opayName')?.value || ""
+      },
+      // Policies / Payments / Contacts / Stats — all from collect functions
+      policies: editorConfig.policies || {},
+      policiesList: collectPolicies(),
+      paymentsList: collectPaymentsList(),
+      hotelContacts: collectHotelContacts(),
+      aboutStats: collectAboutStats(),
+      aboutChoose: collectAboutChoose(),
+      aboutCustom: collectAboutCustom(),
+      homeStats: collectHomeStats()
+    };
+
+    // Remove old "why" so Main Website no read wrong one
+    delete newConfig.why;
+
+    const res = await fetch(SCRIPT_URL,{method:'POST', body: JSON.stringify({action:'saveWebsiteConfig', config: newConfig})});
+    const data = await res.json().catch(()=>({}));
+    if(data.ok === false) throw new Error(data.error || 'Save failed');
+
+    editorConfig = newConfig;
+    alert('Saved! ✅ Website go update in few seconds.');
+  }catch(e){
+    alert('SAVE ALL failed: ' + e.message + '\nCheck Console for red error.');
+    console.log('saveWebsiteEditorPart1 error:', e);
+  }
+}
 
 
 async function loadAll(){

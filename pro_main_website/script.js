@@ -1735,8 +1735,11 @@ function showPublicReviews(){
 showPublicReviews();
 
 // Homepage Policies render:
-const policiesHtml = (websiteConfig.policiesList||[]).map(p=>`<div><b>${p.title}</b><p>${p.value}</p></div>`).join('');
-document.getElementById('policiesGrid').innerHTML = policiesHtml || 'No policies yet';
+const _polGrid = document.getElementById('policiesGrid');
+if(_polGrid){
+  const policiesHtml = (websiteConfig.policiesList||[]).map(p=>`<div><b>${p.title}</b><p>${p.value}</p></div>`).join('');
+  _polGrid.innerHTML = policiesHtml || 'No policies yet';
+}
 
 function renderHomepageReviews(){
   const grid = document.getElementById('reviewsGrid');

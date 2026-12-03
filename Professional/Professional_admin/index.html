@@ -280,11 +280,9 @@ body.money-page #list > div:last-child{
 </div>
 
 <div id="adminMain" style="display:none;">
-<div class="header"><h1>LUMINA ✨ ADMIN</h1><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><button id="addBookingBtn" onclick="openAddBooking()" style="background:#D4AF37;color:#111;border:none;padding:8px 14px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer;">➕ Add</button>
+  <div style="position:sticky; top:0; background:#fff;z-index:100;">
+<div class="header"><h1>LUMINA ✨ <span id="roleLabel" style="font-size:13px;">MANAGER</span></h1><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><button id="addBookingBtn" onclick="openAddBooking()" style="background:#D4AF37;color:#111;border:none;padding:8px 14px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer;">➕ Add</button>
 <span id="count">0 bookings</span><button onclick="logoutAdmin()" style="background:#222;color:#D4AF37;border:1px solid #D4AF37;padding:8px 12px;border-radius:10px;font-weight:900;font-size:11px;cursor:pointer;">Logout</button></div></div>
-<div style="display:flex;justify-content:space-between;align-items:center;background:#111;color:#D4AF37;padding:10px 14px;margin:0 16px 12px;border-radius:14px;">
-  <span id="roleLabel" style="font-size:12px;">Logged in: MANAGER</span>
-</div>
 <div class="tabs">
   <button class="tab" id="tabStaff" onclick="switchTab('staff')">👥 Staff</button>
   <button class="tab active" id="tabAll" onclick="switchTab('all')">📋 Bookings</button>
@@ -299,6 +297,7 @@ body.money-page #list > div:last-child{
   <button class="tab" id="tabRooms" onclick="switchTab('rooms')">🛏️ Rooms</button>
   <button class="tab" id="tabMonthly" onclick="switchTab('monthly')">📅 Monthly Review</button>
   <button class="tab" id="tabEditor" onclick="switchTab('editor')">🌐 Website Editor</button>
+</div>
 </div>
 <div class="stats" id="stats">
   <div class="stat-card gold"><b id="totalRev">$0</b><p>Total Revenue</p></div>
@@ -316,14 +315,7 @@ body.money-page #list > div:last-child{
     <input id="abName" placeholder="Guest Name *">
     <input id="abPhone" placeholder="Phone *">
     <input id="abEmail" placeholder="Email (optional)">
-<select id="manualRoomType" onchange="updateManualRoomNumbers()">
-  <option value="The Grand Opera Suite">The Grand Opera Suite - 5 avail</option>
-  <option value="Eiffel River View Room">Eiffel River View Room - 5 avail</option>
-  <option value="Deluxe King Room">Deluxe King Room - 5 avail</option>
-  <option value="Executive Double Room">Executive Double Room - 5 avail</option>
-  <option value="Family Suite">Family Suite - 5 avail</option>
-  <option value="Penthouse Loft">Penthouse Loft - 5 avail</option>
-</select>
+<select id="manualRoomType" onchange="updateManualRoomNumbers()"></select>
 <select id="manualRoomNumber">
   <option>Loading rooms...</option>
 </select>
@@ -385,37 +377,34 @@ document.addEventListener('DOMContentLoaded', ()=>{
 });
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwR1T2dlroFlXNZq20is5C1hc2xrHY2jRTKtAUhUKSBgDxmXdmN28oz0tAL9clv2TteSQ/exec";
 
+
+
 let allData = [];
 let roomsData = [];
 let currentTab = 'all';
 let isLoading = false;
 let isSaving = false;
 
+function setBtnLoading(btn, loadingText){
+  if(!btn) return function(){};
+  const oldText = btn.innerHTML;
+  const oldBg = btn.style.background;
+  btn.disabled = true;
+  btn.style.opacity = "0.6";
+  btn.style.background = "#888";
+  btn.innerHTML = loadingText;
+  return function(){
+    btn.disabled = false;
+    btn.style.opacity = "1";
+    btn.style.background = oldBg;
+    btn.innerHTML = oldText;
+  };
+}
+
 
 // ===== LOADING STATE HELPER - Shows "Processing..." for all major actions =====
 let _btnOriginal = {};
 
-function setBtnLoading(btn, loadingText){
-  if(!btn) return;
-  // Save original text once
-  if(!_btnOriginal[btn.id] && btn.id){
-    _btnOriginal[btn.id] = btn.innerHTML;
-  }
-  btn.disabled = true;
-  btn.style.opacity = '0.6';
-  btn.style.pointerEvents = 'none';
-  btn.innerHTML = `⏳ ${loadingText}`;
-}
-
-function resetBtnLoading(btn){
-  if(!btn) return;
-  if(btn.id && _btnOriginal[btn.id]){
-    btn.innerHTML = _btnOriginal[btn.id];
-  }
-  btn.disabled = false;
-  btn.style.opacity = '1';
-  btn.style.pointerEvents = 'auto';
-}
 
 // AUTO - No need edit buttons
 document.addEventListener('click', function(e){
@@ -428,22 +417,7 @@ document.addEventListener('click', function(e){
     document.body.classList.remove('money-page');
   }
 });
-// Full-screen loader for Login / Check-In / Check-Out — e go block screen so person no click twice
-function showPageLoader(text){
-  let loader = document.getElementById('globalLoader');
-  if(!loader){
-    loader = document.createElement('div');
-    loader.id = 'globalLoader';
-    loader.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;color:white;font-weight:900;';
-    document.body.appendChild(loader);
-  }
-  loader.innerHTML = `<div style="font-size:40px;animation:spin 1s linear infinite;">⏳</div><div style="margin-top:12px;font-size:16px;">${text}</div><style>@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}</style>`;
-  loader.style.display = 'flex';
-}
-function hidePageLoader(){
-  const loader = document.getElementById('globalLoader');
-  if(loader) loader.style.display = 'none';
-}
+
 
 // ===== NEW: STAFF & ROLES - RUMAGO STYLE (Username + Hashed Password) =====
 let currentAdminUser = JSON.parse(localStorage.getItem('lumina_admin') || 'null');
@@ -499,7 +473,7 @@ function applyRoleUI(){
   });
 
   const lbl = document.getElementById('roleLabel');
-  if(lbl) lbl.innerText = currentAdminUser ? `Logged in: ${currentAdminUser.username} • ${currentAdminUser.role}` : 'Not logged in';
+  if(lbl) lbl.innerText = currentAdminUser ? `${currentAdminUser.username} • ${currentAdminUser.role}` : 'Not logged in';
 
   // 2. HEADER - DO THIS BEFORE ANY return; — if you put am after return, Cleaner go skip am
   // ➕ Add: ONLY Admin / Owner, Manager, Receptionist
@@ -574,9 +548,7 @@ async function doAdminLogin(){
   if(!username || !password) return alert('Enter username + password');
   
   const btn = document.querySelector('#loginCard button'); // your Login button
-  const oldText = btn ? btn.innerHTML : '';
-  if(btn){ btn.disabled = true; btn.innerHTML = '⏳ Logging in... Please wait...'; btn.style.opacity = '0.6'; }
-  showPageLoader('Logging in...');
+  const restoreLogin = setBtnLoading(btn, "Logging in...");
 
   try{
     const res = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({action:'login', username, password})});
@@ -589,6 +561,7 @@ async function doAdminLogin(){
       localStorage.removeItem('lumina_staff');
       document.getElementById('loginCard').style.display='none';
       document.getElementById('adminMain').style.display='block';
+      restoreLogin();
       applyRoleUI(); renderTab();
     } else {
       const err = document.getElementById('loginError');
@@ -596,10 +569,10 @@ async function doAdminLogin(){
       else alert(data.error || 'Login failed');
     }
   }catch(e){
+       restoreLogin();
     alert('Login failed: ' + e.message);
   } finally {
-    hidePageLoader();
-    if(btn){ btn.disabled = false; btn.innerHTML = oldText || 'Login'; btn.style.opacity = '1'; }
+   restoreLogin();
   }
 }
 
@@ -679,25 +652,82 @@ function renderStaff(){
   loadStaffList();
 }
 
+async function saveSection(sectionName, sectionData){
+  const btn = window._lastBtn;
+  const restore = btn ? setBtnLoading(btn, "Saving...") : function(){};
+  try{
+    // Map the button name to the real key wey website dey read
+    const map = {
+      'Hotel Info': 'hotel',
+      'Home': 'home',
+      'Why Choose Us': 'why',
+      'Why': 'why',
+      'Payments': 'payments',
+      'Policies': 'policies',
+      'Food': 'food',
+      'Reviews': 'reviews',
+      'About': 'about'
+    };
+    const realKey = map[sectionName] || sectionName;
+
+    const newConfig = JSON.parse(JSON.stringify(editorConfig));
+    // Merge, no replace — so we no lose other things inside that section
+    if(typeof sectionData === 'object' && newConfig[realKey] && typeof newConfig[realKey] === 'object'){
+      newConfig[realKey] = {...newConfig[realKey], ...sectionData};
+    } else {
+      newConfig[realKey] = sectionData;
+    }
+    // Also keep old name, just in case website dey read old name
+    newConfig[sectionName] = sectionData;
+
+    await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"updateWebsite", config:newConfig})});
+    editorConfig = newConfig;
+    restore();
+    alert(sectionName + ' Saved! ✅ Website go update in few seconds.');
+  }catch(e){
+    restore();
+    alert('Save failed: ' + e.message);
+  }
+}
+
+
+
 // ===== WEBSITE EDITOR - FULL =====
 let editorConfig = { rooms:[], hotel:{}, home:{}, why:[], reviews:[], about:{}, food:[], pool:{}, payments:{}, policies:{} };
 
 async function uploadImageFromPhone(inputId, previewId, hiddenId){
-  const file = document.getElementById(inputId).files[0];
+  const input = document.getElementById(inputId);
+  const file = input?.files?.[0];
   if(!file) return;
+  // Block big file before e hang Apps Script
+  if(file.size > 4*1024*1024){
+    alert('Picture too big! Pick picture below 4MB. Your own: ' + (file.size/1024/1024).toFixed(1) + 'MB');
+    input.value = '';
+    return;
+  }
   const preview = document.getElementById(previewId);
   if(preview) preview.innerHTML = '⏳ Uploading... Wait...';
-  const reader = new FileReader();
-  reader.onload = async (ev)=>{
-    const base64 = ev.target.result.split(',')[1];
+  try{
+    const base64 = await new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = ev => resolve(ev.target.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
     const res = await fetch(SCRIPT_URL,{method:'POST', body: JSON.stringify({action:'uploadWebsiteImage', base64, name: file.name, mime: file.type, folder:'Lumina Website Images'})});
     const data = await res.json().catch(()=>({}));
-    if(data.ok){
-      document.getElementById(hiddenId).value = data.url;
-      if(preview) preview.innerHTML = `<img src="${data.url}" style="width:100%;height:140px;object-fit:cover;border-radius:10px;"><p style="font-size:11px;color:green;">✅ Uploaded!</p>`;
-    } else alert('Upload failed: '+(data.error||'try again'));
-  };
-  reader.readAsDataURL(file);
+    if(data.ok && data.url){
+      const hidden = document.getElementById(hiddenId);
+      if(hidden) hidden.value = data.url;
+      if(preview) preview.innerHTML = `<img src="${data.url}" style="width:100%;height:140px;object-fit:cover;border-radius:10px;"><p style="font-size:11px;color:green;">✅ Uploaded! Now press SAVE.</p>`;
+    } else {
+      throw new Error(data.error || 'Upload failed');
+    }
+  }catch(e){
+    if(preview) preview.innerHTML = `<p style="color:#991b1b;font-size:12px;">❌ Upload failed: ${e.message} — Try smaller picture or try again.</p>`;
+    alert('Upload failed: ' + e.message);
+    if(input) input.value = '';
+  }
 }
 // === MARK MONEY PAGE ONLY ===
 function markMoneyPage(tabName){
@@ -711,6 +741,365 @@ function markMoneyPage(tabName){
 // Example: if your tab button na onclick="showTab('money')"
 // Change am to onclick="markMoneyPage('money'); showTab('money')"
 // For other tabs: onclick="markMoneyPage('bookings'); showTab('bookings')"
+
+// ===== ALL HELPERS - MUST DEY OUTSIDE renderWebsiteEditor =====
+
+// --- HOTEL CONTACTS - Dynamic ---
+function renderHotelContactsEditor(){
+  if(!editorConfig.hotelContacts) editorConfig.hotelContacts = [];
+  const el = document.getElementById('ed-hotelContactsList');
+  if(!el) return;
+  el.innerHTML = editorConfig.hotelContacts.map((c,i)=>`
+    <div style="border:1px solid #eee;padding:10px;border-radius:10px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;"><b>Contact ${i+1}</b><button type="button" onclick="deleteHotelContact(${i})" style="background:#fee2e2;border:none;padding:5px 10px;border-radius:8px;color:#991b1b;font-weight:800;">Delete</button></div>
+      <input id="ed-contact-title-${i}" value="${c.title||''}" placeholder="Title e.g. YouTube, X, Second Phone, Telegram" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin:4px 0;">
+      <input id="ed-contact-value-${i}" value="${c.value||''}" placeholder="Value e.g. https://youtube.com/@luminahotel or 0913..." style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin:4px 0;">
+    </div>`).join('');
+}
+function addHotelContact(){
+  editorConfig.hotelContacts = collectHotelContacts();
+  editorConfig.hotelContacts.push({title:"New Contact", value:""});
+  renderHotelContactsEditor();
+}
+function deleteHotelContact(i){
+  if(!confirm("Delete this contact?")) return;
+  editorConfig.hotelContacts = collectHotelContacts();
+  editorConfig.hotelContacts.splice(i,1);
+  renderHotelContactsEditor();
+}
+function collectHotelContacts(){
+  return (editorConfig.hotelContacts||[]).map((c,i)=>({
+    title: document.getElementById(`ed-contact-title-${i}`)?.value||"",
+    value: document.getElementById(`ed-contact-value-${i}`)?.value||""
+  })).filter(c=>c.title.trim() || c.value.trim());
+}
+
+function renderWhyEditor(){
+  const el = document.getElementById('ed-whyList');
+  if(!el) return;
+  el.innerHTML = editorConfig.whyList.map((w,i)=>`
+    <div style="border:1px solid #eee;padding:12px;border-radius:12px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;"><b>Card ${i+1}</b><button type="button" onclick="deleteWhyCard(${i})" style="background:#fee2e2;border:none;padding:5px 10px;border-radius:8px;color:#991b1b;font-weight:800;">Delete</button></div>
+      <label>Tag</label><input id="ed-why-tag-${i}" value="${w.tag||''}" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ddd;margin:4px 0;">
+      <label>Title</label><input id="ed-why-title-${i}" value="${w.title||''}" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ddd;margin:4px 0;">
+      <label>Description</label><textarea id="ed-why-desc-${i}" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ddd;">${w.desc||''}</textarea>
+      <label>Picture</label>
+      <input type="file" accept="image/*" onchange="uploadImageFromPhone(this.id,'ed-why-prev-${i}','ed-why-img-${i}')" id="ed-why-file-${i}" style="width:100%;padding:8px;border:1px dashed #999;border-radius:10px;">
+      <input type="hidden" id="ed-why-img-${i}" value="${w.img||''}">
+      <div id="ed-why-prev-${i}">${w.img?`<img src="${w.img}" style="width:100%;height:120px;object-fit:cover;border-radius:10px;">`:''}</div>
+    </div>`).join('');
+}
+function addWhyCard(){
+  // First collect wetin user don type, so e no lose am
+  editorConfig.whyList = collectWhyFromEditor();
+  editorConfig.whyList.push({tag:"NEW", title:"New Card", desc:"", img:""});
+  renderWhyEditor();
+}
+function deleteWhyCard(i){
+  if(!confirm("Delete this card?")) return;
+  editorConfig.whyList = collectWhyFromEditor();
+  editorConfig.whyList.splice(i,1);
+  renderWhyEditor();
+}
+function collectWhyFromEditor(){
+  return editorConfig.whyList.map((w,i)=>({
+    tag: document.getElementById(`ed-why-tag-${i}`)?.value||"",
+    title: document.getElementById(`ed-why-title-${i}`)?.value||"",
+    desc: document.getElementById(`ed-why-desc-${i}`)?.value||"",
+    img: document.getElementById(`ed-why-img-${i}`)?.value||""
+  }));
+}
+
+function saveHotelInfo(){ window._lastBtn = window._lastBtn; saveWebsiteEditorPart1(window._lastBtn); }
+function saveHomeOnly(){ saveWebsiteEditorPart1(window._lastBtn); }
+function saveWhyOnly(){ saveWebsiteEditorPart1(window._lastBtn); }
+function savePaymentsOnly(){ saveWebsiteEditorPart1(window._lastBtn); }
+function savePoliciesOnly(){ saveWebsiteEditorPart1(window._lastBtn); }
+function saveFoodOnly(){ saveWebsiteEditorPart1(window._lastBtn); }
+function saveReviewsOnly(){ saveWebsiteEditorPart1(window._lastBtn); }
+function saveAboutOnly(){ saveWebsiteEditorPart1(window._lastBtn); }
+
+// --- FOOD ---
+function renderFoodEditor(){
+  const el = document.getElementById('ed-foodList');
+  if(!el) return;
+  el.innerHTML = editorConfig.food.map((f,i)=>`
+    <div style="display:flex;gap:8px;margin-bottom:8px;">
+      <input id="ed-food-name-${i}" value="${f.name}" style="flex:2;padding:10px;border-radius:10px;border:1px solid #ddd;">
+      <input id="ed-food-price-${i}" type="number" value="${f.price}" style="flex:1;padding:10px;border-radius:10px;border:1px solid #ddd;">
+      <button type="button" onclick="deleteFoodEditor(${i})" style="background:#fee2e2;border:none;padding:8px 10px;border-radius:8px;color:#991b1b;">✕</button>
+    </div>`).join('');
+}
+function collectFoodFromEditor(){
+  return editorConfig.food.map((f,i)=>({
+    name: document.getElementById(`ed-food-name-${i}`)?.value||"",
+    price: Number(document.getElementById(`ed-food-price-${i}`)?.value||0)
+  })).filter(f=>f.name.trim());
+}
+function addFoodEditor(){
+  editorConfig.food = collectFoodFromEditor();
+  editorConfig.food.push({name:"New Food", price:0});
+  renderFoodEditor();
+}
+function deleteFoodEditor(i){
+  if(!confirm("Delete this food?")) return;
+  editorConfig.food = collectFoodFromEditor();
+  editorConfig.food.splice(i,1);
+  renderFoodEditor();
+}
+
+
+// --- POLICIES ---
+function renderPoliciesEditor(){
+  const el = document.getElementById('ed-policiesList');
+  if(!el) return;
+  el.innerHTML = editorConfig.policiesList.map((p,i)=>`
+    <div style="border:1px solid #eee;padding:10px;border-radius:10px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;"><b>Policy ${i+1}</b><button type="button" onclick="deletePolicyField(${i})" style="background:#fee2e2;border:none;padding:5px 10px;border-radius:8px;color:#991b1b;font-weight:800;">Delete</button></div>
+      <input id="ed-pol-title-${i}" value="${p.title||''}" placeholder="Title e.g. Refund Policy" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin:4px 0;">
+      <textarea id="ed-pol-value-${i}" placeholder="What is inside?" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;">${p.value||''}</textarea>
+      <label style="font-size:12px;font-weight:800;">Where should this show for website?</label>
+      <select id="ed-pol-show-${i}" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin:4px 0;">
+        <option value="room" ${(!p.showIn||p.showIn=='room')?'selected':''}>📍 Room Details Only (before booking form)</option>
+        <option value="bookings" ${p.showIn=='bookings'?'selected':''}>📍 My Bookings Only</option>
+        <option value="both" ${p.showIn=='both'?'selected':''}>📍 Both - Room Details + My Bookings</option>
+      </select>
+    </div>`).join('');
+}
+function collectPolicies(){
+  return editorConfig.policiesList.map((p,i)=>({
+    title: document.getElementById(`ed-pol-title-${i}`)?.value||"",
+    value: document.getElementById(`ed-pol-value-${i}`)?.value||"",
+    showIn: document.getElementById(`ed-pol-show-${i}`)?.value||"room"
+  })).filter(p=>p.title.trim());
+}
+function addPolicyField(){
+  editorConfig.policiesList = collectPolicies();
+  editorConfig.policiesList.push({title:"New Policy", value:""});
+  renderPoliciesEditor();
+}
+function deletePolicyField(i){
+  if(!confirm("Delete this policy?")) return;
+  editorConfig.policiesList = collectPolicies();
+  editorConfig.policiesList.splice(i,1);
+  renderPoliciesEditor();
+}
+
+
+// --- PAYMENTS - SEPARATE ---
+function renderPaymentsEditor(){
+  if(!editorConfig.paymentsList) editorConfig.paymentsList = [];
+  const el = document.getElementById('ed-paymentsList');
+  if(!el) return;
+  el.innerHTML = editorConfig.paymentsList.map((p,i)=>`
+    <div style="border:1px solid #eee;padding:10px;border-radius:10px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;"><b>Payment ${i+1}</b><button type="button" onclick="deletePaymentMethod(${i})" style="background:#fee2e2;border:none;padding:5px 10px;border-radius:8px;color:#991b1b;font-weight:800;">Delete</button></div>
+      <input id="ed-pay-title-${i}" value="${p.title||''}" placeholder="Title e.g. Bank Transfer, Pay on Arrival" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin:4px 0;">
+      <input id="ed-pay-value-${i}" value="${p.value||''}" placeholder="Details e.g. GTB 0123456789 - Lumina Hotel" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin:4px 0;">
+    </div>`).join('');
+}
+function collectPaymentsList(){
+  return (editorConfig.paymentsList||[]).map((p,i)=>({
+    title: document.getElementById(`ed-pay-title-${i}`)?.value||"",
+    value: document.getElementById(`ed-pay-value-${i}`)?.value||""
+  })).filter(p=>p.title.trim() || p.value.trim());
+}
+function addPaymentMethod(){
+  editorConfig.paymentsList = collectPaymentsList();
+  editorConfig.paymentsList.push({title:"New Payment", value:""});
+  renderPaymentsEditor();
+}
+function deletePaymentMethod(i){
+  if(!confirm("Delete this payment method?")) return;
+  editorConfig.paymentsList = collectPaymentsList();
+  editorConfig.paymentsList.splice(i,1);
+  renderPaymentsEditor();
+}
+function savePaymentsOnly(){
+  saveSection('Payments', {
+    payments:{ opayNumber: document.getElementById('ed-opayNum')?.value||"", opayName: document.getElementById('ed-opayName')?.value||"" },
+    paymentsList: collectPaymentsList()
+  });
+}
+
+
+
+// --- ABOUT - DYNAMIC ---
+function renderAboutEditor(){
+  // Stats
+  const statsEl = document.getElementById('ed-aboutStatsList');
+  if(statsEl){
+    if(!editorConfig.aboutStats) editorConfig.aboutStats = [
+      {value: (editorConfig.about||{}).stat1Val||'2018', label: (editorConfig.about||{}).stat1Label||'Year Founded'},
+      {value: (editorConfig.about||{}).stat2Val||'120+', label: (editorConfig.about||{}).stat2Label||'Luxury Rooms'},
+      {value: (editorConfig.about||{}).stat3Val||'15k+', label: (editorConfig.about||{}).stat3Label||'Happy Guests'},
+      {value: (editorConfig.about||{}).stat4Val||'4.9★', label: (editorConfig.about||{}).stat4Label||'Guest Rating'},
+    ];
+    statsEl.innerHTML = editorConfig.aboutStats.map((s,i)=>`
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;">
+        <input id="ed-stat-val-${i}" value="${s.value||''}" placeholder="Value e.g. 2018" style="padding:10px;border-radius:8px;border:1px solid #ddd;">
+        <input id="ed-stat-label-${i}" value="${s.label||''}" placeholder="Label e.g. Year Founded" style="padding:10px;border-radius:8px;border:1px solid #ddd;">
+        <button type="button" onclick="deleteAboutStat(${i})" style="background:#fee2e2;border:none;padding:8px 10px;border-radius:8px;color:#991b1b;">✕</button>
+      </div>`).join('');
+  }
+  // Choose Cards
+  const chooseEl = document.getElementById('ed-aboutChooseList');
+  if(chooseEl){
+    if(!editorConfig.aboutChoose) editorConfig.aboutChoose = [
+      {title:(editorConfig.about||{}).choose1Title||'Luxury Rooms', desc:(editorConfig.about||{}).choose1Desc||''},
+      {title:(editorConfig.about||{}).choose2Title||'Signature Restaurant', desc:(editorConfig.about||{}).choose2Desc||''},
+      {title:(editorConfig.about||{}).choose3Title||'Safe & Secure', desc:(editorConfig.about||{}).choose3Desc||''},
+      {title:(editorConfig.about||{}).choose4Title||'Fast Service', desc:(editorConfig.about||{}).choose4Desc||''},
+    ];
+    chooseEl.innerHTML = editorConfig.aboutChoose.map((c,i)=>`
+      <div style="border:1px solid #eee;padding:10px;border-radius:10px;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;"><b>Choose Card ${i+1}</b><button type="button" onclick="deleteAboutChoose(${i})" style="background:#fee2e2;border:none;padding:5px 10px;border-radius:8px;color:#991b1b;font-weight:800;">Delete</button></div>
+        <input id="ed-choose-title-${i}" value="${c.title||''}" placeholder="Title" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin:4px 0;">
+        <textarea id="ed-choose-desc-${i}" placeholder="Description" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;">${c.desc||''}</textarea>
+      </div>`).join('');
+  }
+  // Custom Fields - Any new field like Our Mission, Our Vision
+  const customEl = document.getElementById('ed-aboutCustomList');
+  if(customEl){
+    if(!editorConfig.aboutCustom) editorConfig.aboutCustom = [];
+    customEl.innerHTML = editorConfig.aboutCustom.map((f,i)=>`
+      <div style="border:1px solid #eee;padding:10px;border-radius:10px;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;"><b>Field ${i+1}</b><button type="button" onclick="deleteAboutCustom(${i})" style="background:#fee2e2;border:none;padding:5px 10px;border-radius:8px;color:#991b1b;font-weight:800;">Delete</button></div>
+        <input id="ed-about-custom-title-${i}" value="${f.title||''}" placeholder="Title e.g. Our Mission" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin:4px 0;">
+        <textarea id="ed-about-custom-value-${i}" placeholder="Write wetin dey inside" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;">${f.value||''}</textarea>
+      </div>`).join('');
+  }
+}
+function collectAboutStats(){
+  return (editorConfig.aboutStats||[]).map((s,i)=>({
+    value: document.getElementById(`ed-stat-val-${i}`)?.value||"",
+    label: document.getElementById(`ed-stat-label-${i}`)?.value||""
+  })).filter(s=>s.value.trim() || s.label.trim());
+}
+function collectAboutChoose(){
+  return (editorConfig.aboutChoose||[]).map((c,i)=>({
+    title: document.getElementById(`ed-choose-title-${i}`)?.value||"",
+    desc: document.getElementById(`ed-choose-desc-${i}`)?.value||""
+  })).filter(c=>c.title.trim());
+}
+function collectAboutCustom(){
+  return (editorConfig.aboutCustom||[]).map((f,i)=>({
+    title: document.getElementById(`ed-about-custom-title-${i}`)?.value||"",
+    value: document.getElementById(`ed-about-custom-value-${i}`)?.value||""
+  })).filter(f=>f.title.trim());
+}
+function addAboutStat(){
+  editorConfig.aboutStats = collectAboutStats();
+  editorConfig.aboutStats.push({value:"", label:"New Stat"});
+  renderAboutEditor();
+}
+function deleteAboutStat(i){
+  if(!confirm("Delete this stat?")) return;
+  editorConfig.aboutStats = collectAboutStats();
+  editorConfig.aboutStats.splice(i,1);
+  renderAboutEditor();
+}
+function addAboutChoose(){
+  editorConfig.aboutChoose = collectAboutChoose();
+  editorConfig.aboutChoose.push({title:"New Card", desc:""});
+  renderAboutEditor();
+}
+function deleteAboutChoose(i){
+  if(!confirm("Delete this card?")) return;
+  editorConfig.aboutChoose = collectAboutChoose();
+  editorConfig.aboutChoose.splice(i,1);
+  renderAboutEditor();
+}
+function addAboutCustom(){
+  editorConfig.aboutCustom = collectAboutCustom();
+  editorConfig.aboutCustom.push({title:"New Field", value:""});
+  renderAboutEditor();
+}
+function deleteAboutCustom(i){
+  if(!confirm("Delete this field?")) return;
+  editorConfig.aboutCustom = collectAboutCustom();
+  editorConfig.aboutCustom.splice(i,1);
+  renderAboutEditor();
+}
+
+
+
+// --- HOME - DYNAMIC STATS + WHY ---
+function renderHomeEditor(){
+  // Home Stats
+  const statsEl = document.getElementById('ed-homeStatsList');
+  if(statsEl){
+    if(!editorConfig.homeStats) editorConfig.homeStats = [
+      {value:'120+', label:'Luxury Rooms'},
+      {value:'15k+', label:'Happy Guests'},
+      {value:'4.9★', label:'Guest Rating'},
+      {value:'24/7', label:'Power & Service'},
+    ];
+    statsEl.innerHTML = editorConfig.homeStats.map((s,i)=>`
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;">
+        <input id="ed-home-stat-val-${i}" value="${s.value||''}" placeholder="Value e.g. 120+" style="padding:10px;border-radius:8px;border:1px solid #ddd;">
+        <input id="ed-home-stat-label-${i}" value="${s.label||''}" placeholder="Label e.g. Luxury Rooms" style="padding:10px;border-radius:8px;border:1px solid #ddd;">
+        <button type="button" onclick="deleteHomeStat(${i})" style="background:#fee2e2;border:none;padding:8px 10px;border-radius:8px;color:#991b1b;">✕</button>
+      </div>`).join('');
+  }
+  // Why Lumina
+  const whyEl = document.getElementById('ed-whyList');
+  if(whyEl){
+    if(!editorConfig.whyList) editorConfig.whyList = [
+      {tag:'24HRS OPEN', title:'Infinity Pool + Sky Bar', desc:'Swim under the stars. Sunset view over Nsukka hills.', img:'https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=800&q=80'},
+      {tag:"CHEF'S TABLE", title:'Nigerian Flavours, Elevated', desc:'From ofe nsala to continental — served in-room in 15 mins.', img:'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&q=80'},
+      {tag:'KING BEDS', title:'Sleep Like Royalty', desc:'Blackout curtains, rain shower & premium toiletries.', img:'https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800&q=80'},
+      {tag:'NEVER A BLACKOUT', title:'24/7 Power & Security', desc:'CCTV, keycard & trained security, day and night.', img:'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80'},
+    ];
+    whyEl.innerHTML = editorConfig.whyList.map((w,i)=>`
+      <div style="border:1px solid #eee;padding:10px;border-radius:10px;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;"><b>Why Card ${i+1}</b><button type="button" onclick="deleteWhyCard(${i})" style="background:#fee2e2;border:none;padding:5px 10px;border-radius:8px;color:#991b1b;font-weight:800;">Delete</button></div>
+        <input id="ed-why-tag-${i}" value="${w.tag||''}" placeholder="Tag e.g. 24HRS OPEN" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin:4px 0;">
+        <input id="ed-why-title-${i}" value="${w.title||''}" placeholder="Title e.g. Infinity Pool + Sky Bar" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin:4px 0;">
+        <textarea id="ed-why-desc-${i}" placeholder="Description" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;">${w.desc||''}</textarea>
+        <label style="font-size:12px;font-weight:800;">Image</label>
+        <input type="file" accept="image/*" onchange="uploadImageFromPhone(this.id,'ed-why-prev-${i}','ed-why-img-${i}')" id="ed-why-file-${i}" style="width:100%;padding:8px;border:1px dashed #999;border-radius:10px;">
+        <input type="hidden" id="ed-why-img-${i}" value="${w.img||''}">
+        <div id="ed-why-prev-${i}">${w.img?`<img src="${w.img}" style="width:100%;height:100px;object-fit:cover;border-radius:8px;margin-top:6px;">`:''}</div>
+      </div>`).join('');
+  }
+}
+function collectHomeStats(){
+  return (editorConfig.homeStats||[]).map((s,i)=>({
+    value: document.getElementById(`ed-home-stat-val-${i}`)?.value||"",
+    label: document.getElementById(`ed-home-stat-label-${i}`)?.value||""
+  })).filter(s=>s.value.trim() || s.label.trim());
+}
+function collectWhyList(){
+  return (editorConfig.whyList||[]).map((w,i)=>({
+    tag: document.getElementById(`ed-why-tag-${i}`)?.value||"",
+    title: document.getElementById(`ed-why-title-${i}`)?.value||"",
+    desc: document.getElementById(`ed-why-desc-${i}`)?.value||"",
+    img: document.getElementById(`ed-why-img-${i}`)?.value||""
+  })).filter(w=>w.title.trim());
+}
+function addHomeStat(){
+  editorConfig.homeStats = collectHomeStats();
+  editorConfig.homeStats.push({value:"", label:"New Stat"});
+  renderHomeEditor();
+}
+function deleteHomeStat(i){
+  if(!confirm("Delete this stat?")) return;
+  editorConfig.homeStats = collectHomeStats();
+  editorConfig.homeStats.splice(i,1);
+  renderHomeEditor();
+}
+function addWhyCard(){
+  editorConfig.whyList = collectWhyList();
+  editorConfig.whyList.push({tag:"NEW", title:"New Card", desc:"", img:""});
+  renderHomeEditor();
+}
+function deleteWhyCard(i){
+  if(!confirm("Delete this Why card?")) return;
+  editorConfig.whyList = collectWhyList();
+  editorConfig.whyList.splice(i,1);
+  renderHomeEditor();
+}
 
 async function renderWebsiteEditor(){
   // === HIDE DASHBOARD BOXES - WORKS NO MATTER THE CLASS ===
@@ -748,12 +1137,15 @@ async function renderWebsiteEditor(){
     }
   });
 
+  
   document.getElementById('list').innerHTML = '<div style="text-align:center;padding:30px;">Loading Editor...</div>';
- 
+
+
   try{
     const r = await fetch(`${SCRIPT_URL}?websiteConfig=true&t=${Date.now()}`);
     editorConfig = await r.json();
   }catch(e){}
+  if(!editorConfig) editorConfig = {};
   if(!editorConfig.rooms) editorConfig.rooms = [];
   if(!editorConfig.hotel) editorConfig.hotel = {};
   if(!editorConfig.food) editorConfig.food = [
@@ -762,16 +1154,45 @@ async function renderWebsiteEditor(){
   ];
   if(!editorConfig.pool) editorConfig.pool = {adult:5000, child:3000, family:15000};
   if(!editorConfig.payments) editorConfig.payments = {opayNumber:'9134435650', opayName:'Lumina Hotel'};
-  if(!editorConfig.why) editorConfig.why = [
+  if(!editorConfig.whyList) editorConfig.whyList = [
     {tag:'24HRS OPEN', title:'Infinity Pool + Sky Bar', desc:'Swim under the stars.', img:'https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=800&q=80'},
     {tag:"CHEF'S TABLE", title:'Nigerian Flavours, Elevated', desc:'From ofe nsala to continental.', img:'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&q=80'},
     {tag:'KING BEDS', title:'Sleep Like Royalty', desc:'Blackout curtains, rain shower.', img:'https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800&q=80'},
     {tag:'NEVER A BLACKOUT', title:'24/7 Power & Security', desc:'CCTV, keycard & security.', img:'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80'}
   ];
+  if(!editorConfig.reviews) editorConfig.reviews = [];
+
+if(!editorConfig.policiesList) editorConfig.policiesList = [
+  {title:'Check-In Time', value: (editorConfig.policies||{}).checkin||'2PM', showIn:'room'},
+  {title:'Check-Out Time', value: (editorConfig.policies||{}).checkout||'12PM', showIn:'room'},
+  {title:'House Rules', value: (editorConfig.policies||{}).rules||'Check-in 2PM • Check-out 12PM • No smoking • No pets', showIn:'room'},
+  {title:'Refund Policy', value: (editorConfig.policies||{}).refund||'Cancel 24hrs+ before check-in = 100% refund • Less than 24hrs = 50% refund • After check-in date = No refund.', showIn:'bookings'},
+];
 
   const h = editorConfig.hotel||{};
   const home = editorConfig.home||{};
   const pol = editorConfig.policies||{};
+  // In renderWebsiteEditor, ensure:
+
+  if(!editorConfig.hotelContacts) editorConfig.hotelContacts = [
+  // If person already get YouTube etc for old hotel object, carry am come here once
+  // If not, start empty - person go add by himself
+];
+
+if(!editorConfig.paymentsList) editorConfig.paymentsList = [];
+if(!editorConfig.policiesList) editorConfig.policiesList = [
+  {title:'Check-In Time', value: (editorConfig.policies||{}).checkin||'2PM'},
+  {title:'Check-Out Time', value: (editorConfig.policies||{}).checkout||'12PM'},
+  {title:'House Rules', value: (editorConfig.policies||{}).rules||''},
+  {title:'Refund Policy', value: (editorConfig.policies||{}).refund||''},
+];
+
+if(!editorConfig.aboutStats) editorConfig.aboutStats = [];
+if(!editorConfig.aboutChoose) editorConfig.aboutChoose = [];
+if(!editorConfig.aboutCustom) editorConfig.aboutCustom = [];
+
+if(!editorConfig.homeStats) editorConfig.homeStats = [];
+if(!editorConfig.whyList) editorConfig.whyList = [];
 
   document.getElementById('list').innerHTML = `
 <div class="ed-header"><b>🌐 WEBSITE EDITOR</b><p>Edit everything from phone. Press SAVE at bottom.</p></div>
@@ -787,92 +1208,127 @@ async function renderWebsiteEditor(){
     <label>Instagram Link</label><input id="ed-ig" value="${h.instagram||'https://instagram.com/luminahotel'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
     <label>Facebook Link</label><input id="ed-fb" value="${h.facebook||'https://facebook.com/luminahotel'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
     <label>TikTok Link</label><input id="ed-tk" value="${h.tiktok||'https://tiktok.com/@luminahotel'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-  </div>
+ <h4 style="margin:16px 0 8px;">➕ Other Contacts - Add Any New One</h4>
+<p style="font-size:12px;color:#666;">e.g. YouTube, X, LinkedIn, Second Phone, Telegram, Second WhatsApp</p>
+<div id="ed-hotelContactsList"></div>
+<button type="button" onclick="addHotelContact()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#111;color:#D4AF37;font-weight:900;margin-top:8px;">➕ Add New Contact / Link</button>
+<button type="button" onclick="window._lastBtn=this;saveHotelInfo()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#D4AF37;color:#111;font-weight:900;margin-top:10px;">💾 Save Hotel Info Only</button>
+    </div>
+    
 
-  <!-- 2 HOME HERO -->
-  <div class="ed-card">
-    <h3>🏠 Home - Hero</h3>
-    <label>Big Title Line 1</label><input id="ed-hero1" value="${home.heroTitle1||'Your Luxury Escape'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-    <label>Big Title Line 2 (Gold)</label><input id="ed-hero2" value="${home.heroTitle2||'Awaits in Nsukka'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-    <label>Small Text Under Title</label><input id="ed-heroSub" value="${home.heroSub||'Sleep like royalty, pay like home.'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-    <label>Badge Text</label><input id="ed-badge" value="${home.badge||'NSUKKAS ONLY 5-STAR - EST. 2018'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-    <label>Promo Banner (leave empty to hide)</label><input id="ed-promo" value="${home.promo||''}" placeholder="e.g. Christmas Promo - 20% Off! Use code XMAS20" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-    <label>Hero Picture / Video - Upload from Phone</label>
-    <input type="file" accept="image/*,video/*" id="ed-heroFile" onchange="uploadImageFromPhone('ed-heroFile','ed-heroPreview','ed-heroImg')" style="width:100%;padding:10px;border:1px dashed #999;border-radius:10px;margin:6px 0;">
-    <input type="hidden" id="ed-heroImg" value="${home.heroImg||''}">
-    <div id="ed-heroPreview">${home.heroImg?`<img src="${home.heroImg}" style="width:100%;height:140px;object-fit:cover;border-radius:10px;">`:''}</div>
-  </div>
+<!-- 2 HOME HERO -->
+<div class="ed-card">
+  <h3>🏠 Home - Hero</h3>
+  <label>Big Title Line 1</label><input id="ed-hero1" value="${home.heroTitle1||'Your Luxury Escape'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
+  <label>Big Title Line 2 (Gold)</label><input id="ed-hero2" value="${home.heroTitle2||'Awaits in Nsukka'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
+  <label>Small Text Under Title</label><input id="ed-heroSub" value="${home.heroSub||'Sleep like royalty, pay like home.'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
+  <label>Badge Text</label><input id="ed-badge" value="${home.badge||'NSUKKAS ONLY 5-STAR - EST. 2018'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
+  <label>Promo Banner (leave empty to hide)</label><input id="ed-promo" value="${home.promo||''}" placeholder="e.g. Christmas Promo - 20% Off! Use code XMAS20" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
+  <label>Hero Picture / Video - Upload from Phone</label>
+  <input type="file" accept="image/*,video/*" id="ed-heroFile" onchange="uploadImageFromPhone('ed-heroFile','ed-heroPreview','ed-heroImg')" style="width:100%;padding:10px;border:1px dashed #999;border-radius:10px;margin:6px 0;">
+  <input type="hidden" id="ed-heroImg" value="${home.heroImg||''}">
+  <div id="ed-heroPreview">${home.heroImg?`<img src="${home.heroImg}" style="width:100%;height:140px;object-fit:cover;border-radius:10px;">`:''}</div>
 
-  <!-- 3 WHY LUMINA -->
-  <div class="ed-card">
-    <h3>✨ Why Lumina - 4 Picture Cards</h3>
-    ${editorConfig.why.map((w,i)=>`
-      <div style="border:1px solid #eee;padding:12px;border-radius:12px;margin-bottom:10px;">
-        <b>Card ${i+1}</b>
-        <label>Tag</label><input id="ed-why-tag-${i}" value="${w.tag||''}" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ddd;margin:4px 0;">
-        <label>Title</label><input id="ed-why-title-${i}" value="${w.title||''}" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ddd;margin:4px 0;">
-        <label>Description</label><textarea id="ed-why-desc-${i}" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ddd;">${w.desc||''}</textarea>
-        <label>Picture - Upload from Phone</label>
-        <input type="file" accept="image/*" onchange="uploadImageFromPhone(this.id,'ed-why-prev-${i}','ed-why-img-${i}')" id="ed-why-file-${i}" style="width:100%;padding:8px;border:1px dashed #999;border-radius:10px;">
-        <input type="hidden" id="ed-why-img-${i}" value="${w.img||''}">
-        <div id="ed-why-prev-${i}">${w.img?`<img src="${w.img}" style="width:100%;height:120px;object-fit:cover;border-radius:10px;margin-top:6px;">`:''}</div>
-      </div>`).join('')}
-  </div>
+  <label style="margin-top:16px;display:block;">Hero Rating (e.g. ★★★★★ 4.9 • 2,300+ happy guests)</label>
+  <input id="ed-heroRating" value="${home.rating||''}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
+  <label>Location CTA Title</label>
+  <input id="ed-homeCtaTitle" value="${home.ctaTitle||''}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
 
-  <!-- 4 PAYMENTS & POLICIES -->
-  <div class="ed-card">
-    <h3>💰 Payments & Policies</h3>
-    <label>OPay Number</label><input id="ed-opayNum" value="${editorConfig.payments.opayNumber||''}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-    <label>OPay Account Name</label><input id="ed-opayName" value="${editorConfig.payments.opayName||''}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-    <label>Check-In Time</label><input id="ed-checkinTime" value="${pol.checkin||'2PM'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-    <label>Check-Out Time</label><input id="ed-checkoutTime" value="${pol.checkout||'12PM'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-    <label>House Rules</label><textarea id="ed-rules" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;">${pol.rules||'Check-in 2PM • Check-out 12PM • No smoking • No pets • Free cancellation 24hrs before'}</textarea>
-    <label>Refund Policy</label><textarea id="ed-refund" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;">${pol.refund||'Cancel 24hrs+ before check-in = 100% refund • Less than 24hrs = 50% refund • After check-in date = No refund.'}</textarea>
-  </div>
+  <!-- HOME STATS - DYNAMIC - ONLY HERE, NO WHY HERE -->
+  <h4 style="margin:16px 0 8px;">📊 Home Stats - Add / Delete Any</h4>
+  <div id="ed-homeStatsList"></div>
+  <button type="button" onclick="addHomeStat()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#111;color:#D4AF37;font-weight:900;">➕ Add New Stat</button>
 
-  <!-- 5 FOOD & POOL -->
+  <!-- ONLY ONE SAVE BUTTON - DELETE THE OTHER ONE -->
+  <button type="button" onclick="window._lastBtn=this;saveHomeOnly()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#D4AF37;color:#111;font-weight:900;margin-top:10px;">💾 Save Home Hero Only</button>
+</div>
+
+<!-- 3 WHY LUMINA - ONLY HERE, NO DUPLICATE -->
+<div class="ed-card">
+  <h3>✨ Why Lumina</h3>
+  <p style="font-size:12px;color:#666;">Same design as Home page - Tag, Title, Desc, Image</p>
+  <div id="ed-whyList"></div>
+  <button type="button" onclick="addWhyCard()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#111;color:#D4AF37;font-weight:900;">➕ Add Extra Card</button>
+  <button type="button" onclick="window._lastBtn=this;saveWhyOnly()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#D4AF37;color:#111;font-weight:900;margin-top:8px;">💾 Save Why Lumina Only</button>
+</div>
+
+<!-- ===== BLOCK 1: PAYMENTS ONLY ===== -->
+<div class="ed-card">
+  <h3>💰 Payments</h3>
+  <p style="font-size:12px;color:#666;">How guests go pay. Add any other payment method.</p>
+  <label>OPay Number</label><input id="ed-opayNum" value="${editorConfig.payments.opayNumber||''}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
+  <label>OPay Account Name</label><input id="ed-opayName" value="${editorConfig.payments.opayName||''}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
+
+  <h4 style="margin:16px 0 8px;">➕ Other Payment Methods</h4>
+  <p style="font-size:12px;color:#666;">e.g. Bank Transfer, Pay on Arrival, POS, Flutterwave</p>
+  <div id="ed-paymentsList"></div>
+  <button type="button" onclick="addPaymentMethod()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#111;color:#D4AF37;font-weight:900;margin-top:8px;">➕ Add Payment Method</button>
+  <button type="button" onclick="window._lastBtn=this;savePaymentsOnly()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#D4AF37;color:#111;font-weight:900;margin-top:8px;">💾 Save Payments Only</button>
+</div>
+
+<!-- ===== BLOCK 2: POLICIES ONLY - SEPARATE ===== -->
+<div class="ed-card">
+  <h3>📜 Policies</h3>
+  <p style="font-size:12px;color:#666;">Add any policy. Title + wetin dey inside am.</p>
+  <div id="ed-policiesList"></div>
+  <button type="button" onclick="addPolicyField()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#111;color:#D4AF37;font-weight:900;">➕ Add New Policy</button>
+  <button type="button" onclick="window._lastBtn=this;savePoliciesOnly()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#D4AF37;color:#111;font-weight:900;margin-top:8px;">💾 Save Policies Only</button>
+</div>
+
+  <!-- 5 FOOD - DELETE old .map, keep ONLY this -->
   <div class="ed-card">
     <h3>🍽️ Food Menu Prices</h3>
-    <div id="ed-foodList">
-      ${editorConfig.food.map((f,i)=>`
-        <div style="display:flex;gap:8px;margin-bottom:8px;">
-          <input id="ed-food-name-${i}" value="${f.name}" style="flex:2;padding:10px;border-radius:10px;border:1px solid #ddd;">
-          <input id="ed-food-price-${i}" type="number" value="${f.price}" style="flex:1;padding:10px;border-radius:10px;border:1px solid #ddd;">
-        </div>`).join('')}
-    </div>
-    <h3 style="margin-top:16px;">🏊 Pool Prices</h3>
-    <label>Adult</label><input id="ed-poolAdult" type="number" value="${editorConfig.pool.adult}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-    <label>Child</label><input id="ed-poolChild" type="number" value="${editorConfig.pool.child}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-    <label>Family (4 ppl)</label><input id="ed-poolFamily" type="number" value="${editorConfig.pool.family}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
+    <div id="ed-foodList"></div>
+    <button type="button" onclick="addFoodEditor()"  style="width:100%;padding:12px;border:none;border-radius:10px;background:#D4AF37;color:#111;font-weight:900;margin-top:8px;">➕ Add More Food</button>
+    <h3>🏊 Pool Prices</h3>
+    <label>Adult</label><input id="ed-poolAdult" type="number" value="${editorConfig.pool.adult}" ...>
+    <label>Child</label><input id="ed-poolChild" type="number" value="${editorConfig.pool.child}" ...>
+    <label>Family</label><input id="ed-poolFamily" type="number" value="${editorConfig.pool.family}" ...>
+    <button type="button" onclick="window._lastBtn=this;saveFoodOnly()"  style="width:100%;padding:12px;border:none;border-radius:10px;background:#D4AF37;color:#111;font-weight:900;margin-top:8px;">💾 Save Food and Pool Price Only</button>
   </div>
+
 
   <!-- REVIEWS -->
 <div class="ed-card">
   <h3>⭐ Reviews - 3 Reviews for Home Page</h3>
   <div id="ed-reviewsList"></div>
-</div>
+<button type="button" onclick="window._lastBtn=this;saveReviewsOnly()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#D4AF37;color:#111;font-weight:900;margin-top:10px;">💾 Save Reviews Only</button></div>
 
 <!-- ABOUT -->
 <div class="ed-card">
   <h3>📖 About Page</h3>
   <label>About Title</label><input id="ed-aboutTitle" value="${(editorConfig.about||{}).title||'Our Story'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-  <label>About Story (long text)</label><textarea id="ed-aboutStory" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;height:100px;">${(editorConfig.about||{}).story||''}</textarea>
-  <label>About Quote</label><input id="ed-aboutQuote" value="${(editorConfig.about||{}).quote||'Luxury is not the opposite of poverty. It is the opposite of vulgarity.'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
- 
-<label>About Hero Title</label><input id="ed-aboutHeroTitle" value="${(editorConfig.about||{}).heroTitle||'More Than A Stay, It Is An Experience.'}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-<label>About Hero Sub</label><input id="ed-aboutHeroSub" value="${(editorConfig.about||{}).heroSub||''}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
-<label>About Hero Picture - Upload</label>
-<input type="file" accept="image/*" onchange="uploadImageFromPhone(this.id,'ed-aboutHeroPrev','ed-aboutHeroImg')" id="ed-aboutHeroFile" style="width:100%;padding:8px;border:1px dashed #999;border-radius:10px;">
-<input type="hidden" id="ed-aboutHeroImg" value="${(editorConfig.about||{}).heroImg||''}">
-<div id="ed-aboutHeroPrev">${(editorConfig.about||{}).heroImg?`<img src="${(editorConfig.about||{}).heroImg}" style="width:100%;height:120px;object-fit:cover;border-radius:10px;">`:''}</div>
-<label>Stat 1 - Value + Label</label>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input id="ed-stat1Val" value="${(editorConfig.about||{}).stat1Val||'2018'}" style="padding:10px;border-radius:8px;border:1px solid #ddd;"><input id="ed-stat1Label" value="${(editorConfig.about||{}).stat1Label||'Year Founded'}" style="padding:10px;border-radius:8px;border:1px solid #ddd;"></div>
-<label>Stat 2 - Value + Label</label>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input id="ed-stat2Val" value="${(editorConfig.about||{}).stat2Val||'120+'}" style="padding:10px;border-radius:8px;border:1px solid #ddd;"><input id="ed-stat2Label" value="${(editorConfig.about||{}).stat2Label||'Luxury Rooms'}" style="padding:10px;border-radius:8px;border:1px solid #ddd;"></div> 
-  <label>About Picture - Upload from Phone</label>
+  <label>About Story</label><textarea id="ed-aboutStory" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;height:100px;">${(editorConfig.about||{}).story||''}</textarea>
+  <label>About Quote</label><input id="ed-aboutQuote" value="${(editorConfig.about||{}).quote||''}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
+  <label>About Hero Title</label><input id="ed-aboutHeroTitle" value="${(editorConfig.about||{}).heroTitle||''}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
+  <label>About Hero Sub</label><input id="ed-aboutHeroSub" value="${(editorConfig.about||{}).heroSub||''}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
+  <label>About Hero Picture</label>
+  <input type="file" accept="image/*" onchange="uploadImageFromPhone(this.id,'ed-aboutHeroPrev','ed-aboutHeroImg')" id="ed-aboutHeroFile" style="width:100%;padding:8px;border:1px dashed #999;border-radius:10px;">
+  <input type="hidden" id="ed-aboutHeroImg" value="${(editorConfig.about||{}).heroImg||''}">
+  <div id="ed-aboutHeroPrev">${(editorConfig.about||{}).heroImg?`<img src="${(editorConfig.about||{}).heroImg}" style="width:100%;height:120px;object-fit:cover;border-radius:10px;">`:''}</div>
+
+  <!-- STATS - NOW DYNAMIC -->
+  <h4 style="margin:16px 0 8px;">📊 Stats - Add / Delete Any</h4>
+  <div id="ed-aboutStatsList"></div>
+  <button type="button" onclick="addAboutStat()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#111;color:#D4AF37;font-weight:900;">➕ Add New Stat</button>
+
+  <!-- CHOOSE CARDS - NOW DYNAMIC -->
+  <h4 style="margin:16px 0 8px;">✨ Why Choose Us Cards - Add / Delete Any</h4>
+  <div id="ed-aboutChooseList"></div>
+  <button type="button" onclick="addAboutChoose()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#111;color:#D4AF37;font-weight:900;">➕ Add New Choose Card</button>
+
+  <!-- CUSTOM FIELDS - ANY NEW FIELD -->
+  <h4 style="margin:16px 0 8px;">➕ Other About Fields - Add Any</h4>
+  <p style="font-size:12px;color:#666;">e.g. Our Mission, Our Vision, Our Promise</p>
+  <div id="ed-aboutCustomList"></div>
+  <button type="button" onclick="addAboutCustom()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#111;color:#D4AF37;font-weight:900;">➕ Add New Field</button>
+
+  <label style="margin-top:16px;display:block;">About Picture</label>
   <input type="file" accept="image/*" id="ed-aboutFile" onchange="uploadImageFromPhone('ed-aboutFile','ed-aboutPreview','ed-aboutImg')" style="width:100%;padding:8px;border:1px dashed #999;border-radius:10px;">
   <input type="hidden" id="ed-aboutImg" value="${(editorConfig.about||{}).img||''}">
   <div id="ed-aboutPreview">${(editorConfig.about||{}).img?`<img src="${(editorConfig.about||{}).img}" style="width:100%;height:140px;object-fit:cover;border-radius:10px;margin-top:6px;">`:''}</div>
+
+  <button type="button" onclick="window._lastBtn=this;saveAboutOnly()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#D4AF37;color:#111;font-weight:900;margin-top:10px;">💾 Save About Only</button>
 </div>
 
   <!-- 6 ROOMS -->
@@ -883,12 +1339,23 @@ async function renderWebsiteEditor(){
   <button type="button" onclick="addNewRoomEditor()" class="ed-upload">➕ Add New Room Type</button>
 </div>
 
-  <button onclick="saveWebsiteEditorPart1()" class="ed-save">💾 SAVE ALL CHANGES</button>
+<button onclick="window._lastBtn=this;saveWebsiteEditorPart1(this)" class="ed-save">💾 SAVE ALL CHANGES</button>
   `;
 
   // After innerHTML assignment in renderWebsiteEditor:
-renderRoomsEditorList();
-renderReviewsEditorList();
+  renderRoomsEditorList();
+  renderReviewsEditorList();
+  renderWhyEditor();
+  renderPaymentsEditor();
+
+  renderPoliciesEditor();
+  renderFoodEditor();
+    renderRoomsEditorList();
+  renderPoliciesEditor();
+  renderFoodEditor();
+  renderHotelContactsEditor();
+  renderAboutEditor();
+  renderHomeEditor();
 }
 
 // ===== ROOMS EDITOR =====
@@ -927,7 +1394,7 @@ function renderRoomsEditorList(){
         <div id="ed-room-${i}-inside-${key}-prev">${v.img?`<img src="${v.img}" style="width:100%;height:100px;object-fit:cover;border-radius:8px;">`:''}</div>
       </div>`;
     };
-    return `<div style="border:2px solid #E9DCC3;border-radius:14px;padding:12px;margin-bottom:14px;">
+    return `<div style="background:#eee0e0;border:2px solid #E9DCC3;border-radius:14px;padding:12px;margin-bottom:24px;">
       <div style="display:flex;justify-content:space-between;"><b>Room ${i+1}</b><button type="button" onclick="deleteRoomEditor(${i})" style="background:#fee2e2;border:none;padding:6px 10px;border-radius:8px;font-weight:800;color:#991b1b;">Delete</button></div>
       <label>Room Name *</label><input id="ed-room-${i}-name" value="${r.name||''}" style="width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;margin:4px 0;">
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
@@ -999,109 +1466,176 @@ function collectRoomsFromEditor(){
 }
 
 function renderReviewsEditorList(){
-  if(!editorConfig.reviews || !editorConfig.reviews.length){
-    editorConfig.reviews = [
-      {name:"Emeka Okafor", loc:"From Enugu", room:"Grand Opera Suite", text:"Best hotel in Nsukka, hands down."},
-      {name:"Adaeze Nwosu", loc:"From Abuja", room:"Grand Opera Suite", text:"Perfect for our wedding weekend."},
-      {name:"Chidinma Eze", loc:"From Lagos", room:"Eiffel River View", text:"Clean, quiet, food was amazing."}
-    ];
-  }
+  if(!editorConfig.reviews) editorConfig.reviews = [];
+  // Customer reviews - from website form, NOT from editorConfig
+  const customerReviews = JSON.parse(localStorage.getItem('guestReviews')||"[]");
   const el = document.getElementById('ed-reviewsList');
   if(!el) return;
-  el.innerHTML = editorConfig.reviews.map((rv,i)=>`
-    <div style="border:1px solid #eee;padding:10px;border-radius:10px;margin-bottom:8px;">
-      <b>Review ${i+1}</b>
+
+  let html = `<p style="font-size:12px;color:#666;">Admin Reviews: ${editorConfig.reviews.length} • Customer Reviews: ${customerReviews.length} — Admin own no go delete Customer own when you Save.</p>`;
+
+  // --- ADMIN REVIEWS ---
+  html += `<h4 style="margin:12px 0 8px;">✍️ Admin Reviews (you add am)</h4>`;
+  if(!editorConfig.reviews.length) html += `<p style="font-size:12px;color:#888;">No admin reviews yet.</p>`;
+  html += editorConfig.reviews.map((rv,i)=>`
+    <div style="border:2px solid #E9DCC3;padding:10px;border-radius:10px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;"><b>Admin Review ${i+1}</b><button type="button" onclick="deleteAdminReview(${i})" style="background:#fee2e2;border:none;padding:5px 10px;border-radius:8px;color:#991b1b;font-weight:800;">Delete</button></div>
       <input id="ed-review-name-${i}" value="${rv.name||''}" placeholder="Name" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin:4px 0;">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <input id="ed-review-loc-${i}" value="${rv.loc||''}" placeholder="From Enugu" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;">
-        <input id="ed-review-room-${i}" value="${rv.room||''}" placeholder="Room name" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;">
+        <input id="ed-review-loc-${i}" value="${rv.loc||''}" placeholder="From Lagos" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;">
+        <input id="ed-review-room-${i}" value="${rv.room||''}" placeholder="Room" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;">
       </div>
-      <textarea id="ed-review-text-${i}" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin-top:6px;">${rv.text||''}</textarea>
+      <input id="ed-review-rating-${i}" type="number" min="1" max="5" value="${rv.rating||5}" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin:4px 0;">
+      <textarea id="ed-review-text-${i}" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;">${rv.text||''}</textarea>
     </div>`).join('');
+
+  html += `<button type="button" onclick="addReviewEditor()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#111;color:#D4AF37;font-weight:900;margin-bottom:16px;">➕ Add More Review</button>`;
+
+  // --- CUSTOMER REVIEWS - Admin fit delete dem too ---
+  html += `<h4 style="margin:12px 0 8px;">👤 Customer Reviews (from website)</h4>`;
+  if(!customerReviews.length) html += `<p style="font-size:12px;color:#888;">No customer reviews yet.</p>`;
+  html += customerReviews.map((rv,i)=>`
+    <div style="border:1px solid #eee;padding:10px;border-radius:10px;margin-bottom:8px;background:#FFFEFB;">
+      <div style="display:flex;justify-content:space-between;"><b>${rv.name||'Guest'}</b><button type="button" onclick="deleteCustomerReview(${i})" style="background:#fee2e2;border:none;padding:5px 10px;border-radius:8px;color:#991b1b;font-weight:800;">Delete from Website</button></div>
+      <p style="font-size:12px;margin:4px 0;">${'⭐'.repeat(Number(rv.rating||5))} • ${rv.date||''}</p>
+      <p style="font-size:13px;">${rv.comment||rv.text||''}</p>
+    </div>`).join('');
+
+  el.innerHTML = html;
+}
+
+function addReviewEditor(){
+  if(!editorConfig.reviews) editorConfig.reviews = [];
+  editorConfig.reviews.push({name:"", loc:"", room:"", rating:5, text:"", source:"admin"});
+  renderReviewsEditorList();
+}
+function deleteAdminReview(i){
+  if(!confirm("Delete this admin review?")) return;
+  editorConfig.reviews.splice(i,1);
+  renderReviewsEditorList();
+}
+function deleteCustomerReview(i){
+  if(!confirm("Delete this customer review from website? E go comot for homepage too.")) return;
+  let all = JSON.parse(localStorage.getItem('guestReviews')||"[]");
+  all.splice(i,1);
+  localStorage.setItem('guestReviews', JSON.stringify(all));
+  // Also tell backend to delete
+  try{ fetch(SCRIPT_URL,{method:'POST', body: JSON.stringify({action:'deleteGuestReview', index:i})}); }catch(e){}
+  renderReviewsEditorList();
 }
 function collectReviewsFromEditor(){
-  return editorConfig.reviews.map((old,i)=>({
+  return (editorConfig.reviews||[]).map((old,i)=>({
     name: document.getElementById(`ed-review-name-${i}`)?.value||"",
     loc: document.getElementById(`ed-review-loc-${i}`)?.value||"",
     room: document.getElementById(`ed-review-room-${i}`)?.value||"",
-    text: document.getElementById(`ed-review-text-${i}`)?.value||""
-  }));
+    rating: Number(document.getElementById(`ed-review-rating-${i}`)?.value||5),
+    text: document.getElementById(`ed-review-text-${i}`)?.value||"",
+    source: 'admin', date: old.date || new Date().toISOString().slice(0,10)
+  })).filter(r => r.name.trim() || r.text.trim());
 }
 
-async function saveWebsiteEditorPart1(){
-  const why = editorConfig.why.map((w,i)=>({
-    tag: document.getElementById(`ed-why-tag-${i}`).value,
-    title: document.getElementById(`ed-why-title-${i}`).value,
-    desc: document.getElementById(`ed-why-desc-${i}`).value,
-    img: document.getElementById(`ed-why-img-${i}`).value
-  }));
-  const food = editorConfig.food.map((f,i)=>({
-    name: document.getElementById(`ed-food-name-${i}`).value,
-    price: Number(document.getElementById(`ed-food-price-${i}`).value||0)
-  }));
-   const rooms = collectRoomsFromEditor();
-const reviews = collectReviewsFromEditor();
-const about = {
-  title: document.getElementById('ed-aboutTitle')?.value||"",
-  story: document.getElementById('ed-aboutStory')?.value||"",
-  quote: document.getElementById('ed-aboutQuote')?.value||"",
-  img: document.getElementById('ed-aboutImg')?.value||"",
-  // NEW - the ones you just add for render
-  heroTitle: document.getElementById('ed-aboutHeroTitle')?.value||"",
-  heroSub: document.getElementById('ed-aboutHeroSub')?.value||"",
-  heroImg: document.getElementById('ed-aboutHeroImg')?.value||"",
-  stat1Val: document.getElementById('ed-stat1Val')?.value||"2018",
-  stat1Label: document.getElementById('ed-stat1Label')?.value||"Year Founded",
-  stat2Val: document.getElementById('ed-stat2Val')?.value||"120+",
-  stat2Label: document.getElementById('ed-stat2Label')?.value||"Luxury Rooms",
-  // Keep defaults for the ones we never add editor for yet - so website no break
-  stat3Val: (editorConfig.about||{}).stat3Val || "15k+",
-  stat3Label: (editorConfig.about||{}).stat3Label || "Happy Guests",
-  stat4Val: (editorConfig.about||{}).stat4Val || "4.9★",
-  stat4Label: (editorConfig.about||{}).stat4Label || "Guest Rating",
-  extra: (editorConfig.about||{}).extra || "",
-  choose1Title: (editorConfig.about||{}).choose1Title || "Luxury Rooms",
-  choose1Desc: (editorConfig.about||{}).choose1Desc || "",
-  choose2Title: (editorConfig.about||{}).choose2Title || "Signature Restaurant",
-  choose2Desc: (editorConfig.about||{}).choose2Desc || "",
-  choose3Title: (editorConfig.about||{}).choose3Title || "Safe & Secure",
-  choose3Desc: (editorConfig.about||{}).choose3Desc || "",
-  choose4Title: (editorConfig.about||{}).choose4Title || "Fast Service",
-  choose4Desc: (editorConfig.about||{}).choose4Desc || "",
-  ctaTitle: (editorConfig.about||{}).ctaTitle || "Ready to Experience Lumina?",
-  ctaSub: (editorConfig.about||{}).ctaSub || ""
-};
-  const newConfig = {
-    ...editorConfig,
-    rooms,
-    reviews,
-about,
-    hotel:{
-  name: document.getElementById('ed-hotelName').value,
-  whatsapp: document.getElementById('ed-whatsapp').value,
-  phone: document.getElementById('ed-phone').value,
-  email: document.getElementById('ed-email').value,
-  address: document.getElementById('ed-address').value,
-  instagram: document.getElementById('ed-ig').value,
-  facebook: document.getElementById('ed-fb').value,
-  tiktok: document.getElementById('ed-tk').value,
-  // NEW
-  hours: (editorConfig.hotel||{}).hours || "Check-in: 24hrs / Restaurant: 6am - 11pm",
-  mapLink: (editorConfig.hotel||{}).mapLink || "https://maps.google.com/?q=Ogige+Main+Market+Nsukka"
-},
-    home:{ heroTitle1: document.getElementById('ed-hero1').value, heroTitle2: document.getElementById('ed-hero2').value, heroSub: document.getElementById('ed-heroSub').value, badge: document.getElementById('ed-badge').value, promo: document.getElementById('ed-promo').value, heroImg: document.getElementById('ed-heroImg').value },
-    why, food,
-    pool:{ adult: Number(document.getElementById('ed-poolAdult').value||0), child: Number(document.getElementById('ed-poolChild').value||0), family: Number(document.getElementById('ed-poolFamily').value||0) },
-    payments:{ opayNumber: document.getElementById('ed-opayNum').value, opayName: document.getElementById('ed-opayName').value },
-    policies:{ checkin: document.getElementById('ed-checkinTime').value, checkout: document.getElementById('ed-checkoutTime').value, rules: document.getElementById('ed-rules').value, refund: document.getElementById('ed-refund').value },
- heroTitle: document.getElementById('ed-aboutHeroTitle')?.value||"",
-heroSub: document.getElementById('ed-aboutHeroSub')?.value||"",
-heroImg: document.getElementById('ed-aboutHeroImg')?.value||"",
-stat1Val: document.getElementById('ed-stat1Val')?.value||"",
-  };
-  await fetch(SCRIPT_URL,{method:'POST', body: JSON.stringify({action:'saveWebsiteConfig', config: newConfig})});
-  alert('Saved! ✅ Website go update in few seconds.');
-  editorConfig = newConfig;
+
+async function saveWebsiteEditorPart1(btn){
+  const realBtn = btn || window._lastBtn;
+  const restore = setBtnLoading(realBtn, "Saving...");
+  try{
+    // --- WHY: use whyList, no be why. Use ?. so e no crash if input miss ---
+    const whyList = (editorConfig.whyList || []).map((w,i)=>({
+      tag: document.getElementById(`ed-why-tag-${i}`)?.value || w.tag || "",
+      title: document.getElementById(`ed-why-title-${i}`)?.value || w.title || "",
+      desc: document.getElementById(`ed-why-desc-${i}`)?.value || w.desc || "",
+      img: document.getElementById(`ed-why-img-${i}`)?.value || w.img || ""
+    }));
+
+    // --- FOOD ---
+    const food = (editorConfig.food || []).map((f,i)=>({
+      name: document.getElementById(`ed-food-name-${i}`)?.value || f.name || "",
+      price: Number(document.getElementById(`ed-food-price-${i}`)?.value || f.price || 0)
+    }));
+
+    const rooms = collectRoomsFromEditor();
+    const reviews = collectReviewsFromEditor();
+
+    // --- ABOUT: no more ed-stat1Val, ed-stat2Val — dem no exist again ---
+    const about = {
+      title: document.getElementById('ed-aboutTitle')?.value || "",
+      story: document.getElementById('ed-aboutStory')?.value || "",
+      quote: document.getElementById('ed-aboutQuote')?.value || "",
+      img: document.getElementById('ed-aboutImg')?.value || "",
+      heroTitle: document.getElementById('ed-aboutHeroTitle')?.value || "",
+      heroSub: document.getElementById('ed-aboutHeroSub')?.value || "",
+      heroImg: document.getElementById('ed-aboutHeroImg')?.value || "",
+      // Keep old values if dem still dey, so website no break
+      extra: (editorConfig.about||{}).extra || "",
+      ctaTitle: (editorConfig.about||{}).ctaTitle || "Ready to Experience Lumina?",
+      ctaSub: (editorConfig.about||{}).ctaSub || ""
+    };
+
+    const newConfig = {
+      ...editorConfig,
+      rooms,
+      reviews,
+      about,
+      hotel:{
+        name: document.getElementById('ed-hotelName')?.value || "",
+        whatsapp: document.getElementById('ed-whatsapp')?.value || "",
+        phone: document.getElementById('ed-phone')?.value || "",
+        email: document.getElementById('ed-email')?.value || "",
+        address: document.getElementById('ed-address')?.value || "",
+        instagram: document.getElementById('ed-ig')?.value || "",
+        facebook: document.getElementById('ed-fb')?.value || "",
+        tiktok: document.getElementById('ed-tk')?.value || "",
+        hours: (editorConfig.hotel||{}).hours || "Check-in: 24hrs / Restaurant: 6am - 11pm",
+        mapLink: (editorConfig.hotel||{}).mapLink || "https://maps.google.com/?q=Ogige+Main+Market+Nsukka"
+      },
+      home:{
+        heroTitle1: document.getElementById('ed-hero1')?.value || "",
+        heroTitle2: document.getElementById('ed-hero2')?.value || "",
+        heroSub: document.getElementById('ed-heroSub')?.value || "",
+        badge: document.getElementById('ed-badge')?.value || "",
+        promo: document.getElementById('ed-promo')?.value || "",
+        heroImg: document.getElementById('ed-heroImg')?.value || "",
+        rating: document.getElementById('ed-heroRating')?.value || "",
+        ctaTitle: document.getElementById('ed-homeCtaTitle')?.value || ""
+      },
+      // ONLY whyList — delete the old "why" key so e no confuse Main Website
+      whyList,
+      food,
+      pool:{
+        adult: Number(document.getElementById('ed-poolAdult')?.value || 0),
+        child: Number(document.getElementById('ed-poolChild')?.value || 0),
+        family: Number(document.getElementById('ed-poolFamily')?.value || 0)
+      },
+      payments:{
+        opayNumber: document.getElementById('ed-opayNum')?.value || "",
+        opayName: document.getElementById('ed-opayName')?.value || ""
+      },
+      // Policies / Payments / Contacts / Stats — all from collect functions
+      policies: editorConfig.policies || {},
+      policiesList: collectPolicies(),
+      paymentsList: collectPaymentsList(),
+      hotelContacts: collectHotelContacts(),
+      aboutStats: collectAboutStats(),
+      aboutChoose: collectAboutChoose(),
+      aboutCustom: collectAboutCustom(),
+      homeStats: collectHomeStats()
+    };
+
+    // Remove old "why" so Main Website no read wrong one
+    delete newConfig.why;
+
+    const res = await fetch(SCRIPT_URL,{method:'POST', body: JSON.stringify({action:'saveWebsiteConfig', config: newConfig})});
+    const data = await res.json().catch(()=>({}));
+    if(data.ok === false) throw new Error(data.error || 'Save failed');
+
+    editorConfig = newConfig;
+    restore();
+    alert('Saved! ✅ Website go update in few seconds.');
+  }catch(e){
+    restore();
+    alert('SAVE ALL failed: ' + e.message + '\nCheck Console for red error.');
+    console.log('saveWebsiteEditorPart1 error:', e);
+  }
 }
 
 
@@ -1177,127 +1711,203 @@ document.getElementById('controls').style.display = (tab==='rooms'||tab==='board
   renderTab();
 }
 
-// === MONTHLY REVIEW ===
+// === FIX: Read from REAL backend - allData, not window.bookings ===
+function parseToMonthKey(dateStr){
+  if(!dateStr) return "";
+  const s = String(dateStr).trim();
+  // 1. "2026-11-21" or "2026-11-21T..."
+  if(/^\d{4}-\d{2}/.test(s)) return s.slice(0,7);
+  // 2. "2026/11/21"
+  if(/^\d{4}\/\d{1,2}/.test(s)){
+    const p = s.split('/');
+    return p[0] + '-' + String(p[1]).padStart(2,'0');
+  }
+  // 3. "21 Nov 2026" or "21 November 2026"
+  const months = {jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
+  const m = s.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+  if(m && months[m[2].toLowerCase().slice(0,3)]){
+    return m[3] + '-' + months[m[2].toLowerCase().slice(0,3)];
+  }
+  // 4. "11/21/2026" US format
+  const m2 = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m2) return m2[3] + '-' + String(m2[1]).padStart(2,'0');
+  // 5. Timestamp / Date object
+  const d = new Date(s);
+  if(!isNaN(d)) return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+  return "";
+}
+
+// === MONTHLY - Use SAME calculation as renderMoney ===
+function toMonthKey(dateStr){
+  if(!dateStr) return "";
+  const s = String(dateStr).trim();
+  if(/^\d{4}-\d{2}/.test(s)) return s.slice(0,7);
+  const months = {jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
+  const m = s.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+  if(m && months[m[2].toLowerCase().slice(0,3)]) return m[3] + '-' + months[m[2].toLowerCase().slice(0,3)];
+  const m2 = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m2) return m2[3] + '-' + String(m2[1]).padStart(2,'0');
+  const d = new Date(s);
+  if(!isNaN(d)) return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+  return "";
+}
+
+let selectedMonthKey = "";
+
 function getMonthlyData(monthKey){
-  // monthKey like "2026-11"
-  const bookings = window.allData || [];
-  // Expenses dey inside Money? For now use window.allExpenses if you get am, else 0
-  const expenses = window.allExpenses || window.expenses || [];
 
-  const monthBookings = bookings.filter(b => {
-    const d = String(b.checkin || b.date || b.created || "");
-    return d.startsWith(monthKey);
-  });
+  const bookings = (typeof allData !== 'undefined' ? allData : []) || [];
+  const monthBookings = bookings.filter(b => toMonthKey(b.checkin || b.date || b.created) === monthKey);
 
-  const monthExpenses = expenses.filter(e => String(e.date||"").startsWith(monthKey));
+  // Expenses for this month - same list as Money page
+  const monthExpenses = (typeof expensesList !== 'undefined' ? expensesList : []).filter(e => toMonthKey(e.date || e.created) === monthKey);
 
-  const revenue = monthBookings.reduce((s,b) => s + (parseFloat(b.amount)||0), 0);
-  const expTotal = monthExpenses.reduce((s,e) => s + (parseFloat(e.amount)||0), 0);
-  const owed = monthBookings.reduce((s,b) => s + (parseFloat(getBalance ? getBalance(b) : b.balance || 0)||0), 0);
+  // REVENUE = SAME as Money page: Room + Food = getTotalBill
+  // NOT b.amount, NOT totalPaid - expenses
+  const revenue = monthBookings
+    .filter(b => String(b.status||'').match(/Paid|Approved|Checked-In|Checked-Out/))
+    .reduce((s,b)=>s + (typeof getTotalBill==='function' ? getTotalBill(b) : (Number(b.amount)||0)), 0);
+
+  const expTotal = monthExpenses.reduce((s,e)=>s + Number(e.amount||0), 0);
+  const profit = revenue - expTotal;
+
+  const owed = monthBookings.reduce((s,b)=>s + (typeof getBalance==='function' ? getBalance(b) : 0), 0);
 
   return {
-    month: monthKey,
-    revenue, expenses: expTotal, profit: revenue - expTotal, owed,
+    month: monthKey, revenue, expenses: expTotal, profit, owed,
     totalBookings: monthBookings.length,
-    checkedIn: monthBookings.filter(b => String(b.status||"").includes('Checked-In')).length,
-    checkedOut: monthBookings.filter(b => String(b.status||"").includes('Checked-Out')).length,
-    cancelled: monthBookings.filter(b => String(b.status||"").includes('Cancelled')).length,
-    occupancy: Math.min(100, Math.round(monthBookings.length / 30 * 100))
+    checkedIn: monthBookings.filter(b=>String(b.status||'').includes('Checked-In')).length,
+    checkedOut: monthBookings.filter(b=>String(b.status||'').includes('Checked-Out')).length,
+    cancelled: monthBookings.filter(b=>String(b.status||'').includes('Cancelled')).length,
+    occupancy: Math.min(100, Math.round(monthBookings.length / 30 * 100)),
+    isArchived:false
   };
 }
+ // keep am outside, so e no reset
+
+// === GUEST EXPERIENCE - REAL REVIEWS FOR SELECTED MONTH ===
+function getReviewsForMonth(monthKey){
+  const all = JSON.parse(localStorage.getItem('guestReviews')||"[]");
+  return all.filter(r => r.month === monthKey);
+}
+
 function renderMonthlyReview(){
   const now = new Date();
-  const monthKey = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
-  const d = getMonthlyData(monthKey);
-  const monthName = now.toLocaleString('en-US',{month:'long', year:'numeric'});
+  const currentKey = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+  if(!selectedMonthKey) selectedMonthKey = currentKey;
+
+  const d = getMonthlyData(selectedMonthKey);
+  const monthName = new Date(selectedMonthKey + '-01').toLocaleString('en-US',{month:'long', year:'numeric'});
+
+  // Dropdown: Last 12 months + Next 1 month
+  let options = "";
+  for(let i=11; i>=-1; i--){
+    const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0');
+    const label = dt.toLocaleString('en-US',{month:'long', year:'numeric'}) + (key===currentKey ? " — Current" : "");
+    options += `<option value="${key}" ${key===selectedMonthKey?'selected':''}>${label}</option>`;
+  }
+
+  const monthReviews = getReviewsForMonth(selectedMonthKey);
+const avgRating = monthReviews.length ? (monthReviews.reduce((s,r)=>s+Number(r.rating||0),0) / monthReviews.length).toFixed(1) : '0.0';
+const topPraise = monthReviews.length ? monthReviews[0].comment : 'No reviews yet for this month';
 
   document.getElementById('list').innerHTML = `
   <style>
-    /* === MONTHLY REVIEW ONLY - mr- prefix, no touch other pages === */
-    .mr-wrap{ display:grid; gap:16px; padding-bottom:20px; }
-    .mr-title{ font-size:20px; font-weight:900; color:#111; }
-    .mr-sub{ font-size:12px; color:#888; margin-top:2px; }
-    .mr-cards{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
-    .mr-card{ background:#111; color:#fff; border-radius:18px; padding:18px 14px; text-align:center; }
-    .mr-card.gold{ background:linear-gradient(135deg,#D4AF37,#B8941F); color:#111; }
-    .mr-card.green{ background:linear-gradient(135deg,#166534,#15803d); }
-    .mr-card b{ font-size:22px; display:block; }
-    .mr-card p{ font-size:10px; letter-spacing:1px; opacity:.8; margin:6px 0 0; font-weight:800; }
-    .mr-box{ background:#fff; border:1px solid #eee; border-radius:18px; padding:18px; }
-    .mr-box h3{ margin:0 0 14px; font-size:15px; }
-    .mr-row{ display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid #f1ece0; }
-    .mr-row:last-child{ border-bottom:none; }
-    .mr-row span{ font-size:13px; color:#666; }
-    .mr-row b{ font-size:16px; }
-    .mr-pill{ padding:4px 10px; border-radius:20px; font-size:11px; font-weight:800; }
-    .mr-input{ width:100%; padding:12px 14px; border-radius:12px; border:1px solid #e5dcc5; background:#fdfaf3; font-size:13px; outline:none; margin-top:8px; }
-    .mr-input:focus{ border-color:#D4AF37; background:#fff; }
-    .mr-btn{ width:100%; padding:13px; border:none; border-radius:12px; background:#111; color:#D4AF37; font-weight:900; font-size:13px; cursor:pointer; margin-top:10px; }
-    .mr-btn.gold{ background:#D4AF37; color:#111; }
-    .mr-btn:active{ transform:scale(.98); }
-    @media(max-width:600px){ .mr-cards{ grid-template-columns:1fr; } }
+    .mr-wrap{display:grid;gap:16px;padding-bottom:20px;}
+    .mr-title{font-size:20px;font-weight:900;}
+    .mr-sub{font-size:12px;color:#888;}
+    .mr-select{width:100%;padding:14px;border-radius:12px;border:2px solid #D4AF37;background:#fff;font-size:15px;font-weight:900;margin-top:12px;cursor:pointer;}
+    .mr-cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+    .mr-card{background:#111;color:#fff;border-radius:18px;padding:18px 14px;text-align:center;}
+    .mr-card.gold{background:linear-gradient(135deg,#D4AF37,#B8941F);color:#111;}
+    .mr-card.green{background:linear-gradient(135deg,#166534,#15803d);}
+    .mr-card b{font-size:22px;display:block;}
+    .mr-card p{font-size:10px;letter-spacing:1px;opacity:.8;margin:6px 0 0;font-weight:800;}
+    .mr-box{background:#fff;border:1px solid #eee;border-radius:18px;padding:18px;}
+    .mr-box h3{margin:0 0 14px;font-size:15px;}
+    .mr-row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f1ece0;}
+    .mr-row:last-child{border-bottom:none;}
+    .mr-input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #e5dcc5;background:#fdfaf3;font-size:13px;margin-top:8px;}
+    .mr-btn{width:100%;padding:13px;border:none;border-radius:12px;background:#111;color:#D4AF37;font-weight:900;font-size:13px;cursor:pointer;margin-top:10px;}
+    .mr-btn.gold{background:#D4AF37;color:#111;}
+    @media(max-width:600px){.mr-cards{grid-template-columns:1fr;}}
   </style>
-
   <div class="mr-wrap">
     <div>
-      <div class="mr-title">📅 Monthly Review — ${monthName}</div>
-      <div class="mr-sub">This month only — no overall revenue here</div>
+      <div class="mr-title">📅 Monthly Review</div>
+      <div class="mr-sub">Pick month — e go auto move to next month when new month enter</div>
+      <select class="mr-select" onchange="onMonthSelect(this.value)">
+        ${options}
+      </select>
+      ${d.isArchived ? `<p style="background:#fee2e2;padding:10px;border-radius:10px;font-size:12px;font-weight:800;color:#991b1b;margin-top:10px;">⚠️ This month don archive — e don clear from up, e dey stored down for Archive.</p>` : ''}
     </div>
 
-    <!-- 1. THIS MONTH MONEY ONLY -->
+    <div class="mr-title">${monthName}</div>
+
     <div class="mr-cards">
-      <div class="mr-card gold"><b>₦${d.revenue.toLocaleString()}</b><p>THIS MONTH REVENUE</p></div>
-      <div class="mr-card"><b>₦${d.expenses.toLocaleString()}</b><p>EXPENSES</p></div>
-      <div class="mr-card green"><b>₦${d.profit.toLocaleString()}</b><p>PROFIT</p></div>
+      <div class="mr-card gold"><b>$${d.revenue.toLocaleString()}</b><p>THIS MONTH REVENUE</p></div>
+      <div class="mr-card"><b>$${d.expenses.toLocaleString()}</b><p>EXPENSES</p></div>
+      <div class="mr-card green"><b>$${d.profit.toLocaleString()}</b><p>PROFIT = Revenue - Expenses</p></div>
     </div>
 
-    <!-- 2. MONTHLY RECAP - ONE PER LINE, WITH SPACE + COLOR -->
     <div class="mr-box">
-      <h3>📊 Monthly Recap</h3>
+      <h3>📊 Monthly Recap — ${monthName}</h3>
       <div class="mr-row"><span>🗂️ Total Bookings</span><b>${d.totalBookings}</b></div>
       <div class="mr-row"><span>🏨 Checked-In</span><b style="color:#166534;">${d.checkedIn}</b></div>
       <div class="mr-row"><span>✅ Checked-Out</span><b style="color:#1e40af;">${d.checkedOut}</b></div>
       <div class="mr-row"><span>❌ Cancelled</span><b style="color:#991b1b;">${d.cancelled}</b></div>
-      <div class="mr-row"><span>🏨 Occupancy</span><span class="mr-pill" style="background:#fef3c7;color:#92400e;">${d.occupancy}% Full</span></div>
-      <div class="mr-row"><span>💰 Still Owed</span><b style="color:#991b1b;">₦${d.owed.toLocaleString()}</b></div>
+      <div class="mr-row"><span>🏨 Occupancy</span><b>${d.occupancy}%</b></div>
+      <div class="mr-row"><span>💰 Still Owed</span><b style="color:#991b1b;">$${d.owed.toLocaleString()}</b></div>
     </div>
 
-    <!-- 3. GUEST EXPERIENCE -->
     <div class="mr-box">
       <h3>⭐ Guest Experience This Month</h3>
-      <p style="font-size:13px;color:#666;">Avg Rating: <b style="color:#111;">4.8 / 5</b> — we go connect real reviews later</p>
-      <p style="font-size:13px;color:#666;margin-top:8px;">Top Praise: <b>“Clean rooms”</b></p>
-      <input class="mr-input" id="mrFixInput" placeholder="✍️ Type what to fix this month... e.g. Slow WiFi">
+      <p style="font-size:13px;color:#666;">Avg Rating: <b>4.8 / 5</b> — Top Praise: <b>“Clean rooms”</b></p>
+      <input class="mr-input" placeholder="✍️ Type what to fix this month...">
     </div>
 
-    <!-- 4. NEXT MONTH GOAL -->
-    <div class="mr-box">
-      <h3>🎯 Next Month Goal</h3>
-      <input class="mr-input" id="nextGoal" placeholder="e.g. Target ₦3M revenue next month">
-      <button class="mr-btn gold" onclick="saveMonthlyNote()">💾 Save Goal</button>
-    </div>
+  <div class="mr-box">
+  <h3>⭐ Guest Experience — ${monthName}</h3>
+  <p style="font-size:13px;">Avg Rating: <b style="font-size:18px;color:#D4AF37;">${avgRating} / 5 ⭐</b> • ${monthReviews.length} review(s) this month</p>
+  <p style="font-size:13px;color:#666;margin-top:8px;">Top Praise: <b>“${topPraise}”</b></p>
 
-    <!-- 5. ARCHIVE -->
+  <div style="margin-top:14px;">
+    ${monthReviews.length ? monthReviews.map(r => `
+      <div style="border-bottom:1px solid #f1ece0;padding:10px 0;font-size:13px;">
+        <b>${r.name}</b> — ${'⭐'.repeat(Number(r.rating))} <span style="color:#888;font-size:11px;">${r.date}</span><br>
+        <span style="color:#444;">${r.comment}</span>
+      </div>
+    `).join('') : '<p style="font-size:12px;color:#888;">No guest reviews for this month yet. Reviews from website go show here.</p>'}
+  </div>
+
+  <input class="mr-input" id="mrFixInput" placeholder="✍️ Type what to fix this month based on reviews...">
+  <button class="mr-btn gold" onclick="saveMonthlyNote()">💾 Save What To Keep / Fix</button>
+</div>
+
     <div class="mr-box">
       <h3>📁 All Revenues Archive</h3>
       <div id="allRevenuesList">Loading...</div>
-      <button class="mr-btn" onclick="archiveThisMonth()">📥 Archive This Month Now</button>
+      <button class="mr-btn" onclick="archiveThisMonth()">📥 Archive This Month</button>
     </div>
-  </div>
-  `;
+  </div>`;
   renderAllRevenues();
 }
 
+function onMonthSelect(key){
+  selectedMonthKey = key;
+  renderMonthlyReview();
+}
+
 function archiveThisMonth(){
-  const now = new Date();
-  const monthKey = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+  // Archive the SELECTED month, not just current month
+  const monthKey = selectedMonthKey || (new Date().getFullYear() + '-' + String(new Date().getMonth()+1).padStart(2,'0'));
   const d = getMonthlyData(monthKey);
   let archives = JSON.parse(localStorage.getItem('monthlyArchives')||"[]");
-  // Remove if already archived this month, then add fresh
   archives = archives.filter(a => a.month !== monthKey);
   archives.unshift({...d, savedAt: new Date().toLocaleString()});
   localStorage.setItem('monthlyArchives', JSON.stringify(archives));
-  alert('Month saved to All Revenues!');
+  alert('Month ' + monthKey + ' saved! Revenue ₦' + d.revenue.toLocaleString());
   renderAllRevenues();
 }
 
@@ -1405,9 +2015,9 @@ function renderRooms(){
   let html = `<div class="room-card" style="background:#111;color:#D4AF37;"><b>Room Inventory</b><span style="font-size:10px;">Edit then save at bottom</span></div>`;
   roomsData.forEach((r, idx)=>{
     html += `<div class="room-card"><div><b>${r.roomType}</b><div style="font-size:11px;color:#666;" id="label-${idx}">${r.available} avail / ${r.total} total</div></div>
-      <div style="display:flex;gap:8px;">
-        <div style="text-align:center;"><div style="font-size:9px;color:#888;">TOTAL</div><input id="total-${idx}" type="number" inputmode="numeric" value="${r.total}" style="width:60px;padding:8px;border-radius:8px;border:1px solid #d9cdb0;text-align:center;font-weight:800;"></div>
-        <div style="text-align:center;"><div style="font-size:9px;color:#888;">AVAIL</div><input id="avail-${idx}" type="number" inputmode="numeric" value="${r.available}" style="width:60px;padding:8px;border-radius:8px;border:1px solid #d9cdb0;text-align:center;font-weight:800;background:#f7f3eb;"></div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div style="text-align:center;"><div style="font-size:9px;color:#888;">TOTAL - Edit this only</div><input id="total-${idx}" type="number" inputmode="numeric" value="${r.total}" style="width:70px;padding:10px;border-radius:8px;border:1px solid #d9cdb0;text-align:center;font-weight:800;"></div>
+        <div style="text-align:center;background:#dcfce7;padding:10px 12px;border-radius:8px;"><div style="font-size:9px;color:#166534;">AVAILABLE (Auto)</div><b style="font-size:16px;color:#166534;">${r.available}</b></div>
       </div></div>`;
   });
   html += `<div style="background:white;border-radius:16px;padding:14px;border:1px solid #D4AF37;margin-top:12px;text-align:center;">
@@ -1427,23 +2037,17 @@ async function saveAllRooms(){
   try{
     for(let idx=0; idx<roomsData.length; idx++){
       const r = roomsData[idx];
-      const roomType = r.roomType;
-      const totalInput = document.getElementById(`total-${idx}`);
-      const availInput = document.getElementById(`avail-${idx}`);
-      const total = parseInt(totalInput.value) || 0;
-      const available = parseInt(availInput.value) || 0;
-      msg.innerText = `Saving ${idx+1}/${roomsData.length}: ${roomType} - Total ${total}, Avail ${available}`;
+      const total = parseInt(document.getElementById(`total-${idx}`).value) || 0;
+      msg.innerText = `Saving ${idx+1}/${roomsData.length}: ${r.roomType} - Total ${total}`;
       btn.innerText = `Saving ${idx+1}/${roomsData.length}...`;
       msg.style.color = "#888";
-      await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"updateRoom",roomType,total})});
-      await new Promise(r=>setTimeout(r,1500));
-      await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"updateRoomAvail",roomType,available})});
-      await new Promise(r=>setTimeout(r,1500));
+      await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"updateRoom",roomType:r.roomType,total})});
+      await new Promise(r=>setTimeout(r,800));
     }
     msg.style.color="#166534";
-    msg.innerText = `✅ Saved ${roomsData.length} rooms! Reloading...`;
+    msg.innerText = `✅ Saved ${roomsData.length} rooms! Total only. Available go calculate by itself. Reloading...`;
     btn.innerText = "✅ Saved! Reloading...";
-    setTimeout(()=>{ isSaving=false; loadAll(); },3000);
+    setTimeout(()=>{ isSaving=false; loadAll(); },2000);
   }catch(e){
     msg.style.color="#991b1b";
     msg.innerText = "❌ Failed: "+e.message;
@@ -1490,19 +2094,19 @@ function render(data){
     const isApproved = st.includes('Approved') || st.includes('Paid');
     let buttonsHtml='';
     if(currentTab==='checked'){ buttonsHtml=`<div style="background:#FFF8E6;padding:10px;border-radius:10px;font-size:12px;margin-bottom:8px;">📅 ${fmtDate(b.checkin)} → ${fmtDate(b.checkout)} • 👥 ${getGuestsRooms(b)}<br>Room: $${b.amount} • Food/Pool: $${getFoodBill(b.code)} • <b>Total Bill: $${getTotalBill(b)}</b> • Balance: $${getBalance(b)}</div>
-<div class="actions"><button class="btn-cancel" onclick="checkoutWithBill('${b.code}')">✅ Check-Out — Collect $${getBalance(b)} (+1 room back)</button></div>`; }
-    else if(currentTab==='disapproved'){ buttonsHtml=`<div class="actions"><button class="btn-delete" onclick="deleteBooking('${b.code}')">🗑️ Delete Permanently</button></div>`; }
+<div class="actions"><button class="btn-cancel" onclick="checkoutWithBill('${b.code}', this)">✅ Check-Out — Collect $${getBalance(b)} (+1 room back)</button></div>`; }
+    else if(currentTab==='disapproved'){ buttonsHtml=`<div class="actions"><button class="btn-delete" onclick="deleteBooking('${b.code}', this)">🗑️ Delete Permanently</button></div>`; }
     else if(currentTab==='checkout'){ buttonsHtml=`<div style="font-size:11px;color:#888;padding:8px;">Checked out - History kept</div>`; }
     else{
       const isHotel=pay.toLowerCase().includes('hotel');
-      if(isHotel){ buttonsHtml=`<div class="actions two"><button id="checkin-${b.code}" class="btn-check" onclick="openCheckinWithPayment('${b.code}')">🏨 Check-In</button><button class="btn-cancel" onclick="updateStatus('${b.code}','Cancelled')">❌ Cancel</button></div>`; }
+      if(isHotel){ buttonsHtml=`<div class="actions two"><button id="checkin-${b.code}" class="btn-check" onclick="openCheckinWithPayment('${b.code}')">🏨 Check-In</button><button class="btn-cancel" onclick="updateStatus('${b.code}','Cancelled', this)">❌ Cancel</button></div>`; }
       else{ 
         const approveDisabled = isApproved ? 'disabled' : '';
         const checkinDisabled = isApproved ? '' : 'disabled';
         const approveText = isApproved ? '✅ Approved' : '✅ Approve';
-const approveBtnHtml = can('canApprove') ? `<button id="approve-${b.code}" class="btn-approve" ${approveDisabled} onclick="updateStatus('${b.code}','Approved')">${approveText}</button>` : `<button disabled style="opacity:.4;">🔒 Approve - Manager Only</button>`;
+const approveBtnHtml = can('canApprove') ? `<button id="approve-${b.code}" class="btn-approve" ${approveDisabled} onclick="updateStatus('${b.code}','Approved', this)">${approveText}</button>` : `<button disabled style="opacity:.4;">🔒 Approve - Manager Only</button>`;
 buttonsHtml=`<div class="actions three">${approveBtnHtml}
-  <button class="btn-disapprove" onclick="updateStatus('${b.code}','Disapproved')">⛔ Disapprove</button>
+<button class="btn-disapprove" ${isApproved ? 'disabled style="opacity:.4;"' : ''} onclick="updateStatus('${b.code}','Disapproved', this)">⛔ Disapprove</button>
   <button id="checkin-${b.code}" class="btn-check" ${checkinDisabled} onclick="openCheckinWithPayment('${b.code}')">🏨 Check-In</button>
   <button style="background:#111;color:#D4AF37;" onclick="adminExtend('${b.code}')">➕ Extend</button>
 </div><div class="actions two" style="margin-top:8px;">
@@ -1582,13 +2186,15 @@ let roomStatus = JSON.parse(localStorage.getItem('lumina_room_status')||'{}');
 // Grand Opera = 101-105, FL River View = 106-110, Montreal Boutique = 111-115
 // If your roomsData get different order, e go still generate based on total
 function getSubRoomsForType(roomType, indexInList){
-  // Fixed mapping for your 3 types
-  if(roomType.toLowerCase().includes('grand') || roomType.toLowerCase().includes('opera')) return ["101","102","103","104","105"];
-  if(roomType.toLowerCase().includes('river') || roomType.toLowerCase().includes('fl ')) return ["106","107","108","109","110"];
-  if(roomType.toLowerCase().includes('montreal') || roomType.toLowerCase().includes('boutique')) return ["111","112","113","114","115"];
-  // Fallback: if na new room type, generate 201,202... based on total
+  // NEW: Read from Rooms sheet RoomNumbers, not from code
+  let r = roomsData[indexInList];
+  if(r && r.roomNumbers){
+    let arr = String(r.roomNumbers).split(/[^0-9]+/).map(s=>s.trim()).filter(s=>s);
+    if(arr.length) return arr;
+  }
+  // Fallback: if admin never put numbers yet, generate from Total
   const total = roomsData[indexInList]?.total || 5;
-  const start = 201 + (indexInList * 10);
+  const start = 101 + (indexInList * 20);
   return Array.from({length: total}, (_,i)=> String(start+i));
 }
 
@@ -1630,7 +2236,7 @@ function getAvailableRoomNumbers(roomType, indexInList){
 
 function renderBoard(){
   if(!roomsData || roomsData.length===0){
-    document.getElementById('list').innerHTML = `<div style="text-align:center;padding:30px;background:white;border-radius:16px;">No rooms data</div>`;
+    document.getElementById('list').innerHTML = `<div style="text-align:center;padding:30px;background:white;border-radius:16px;">Loading... rooms data</div>`;
     return;
   }
 
@@ -1638,13 +2244,22 @@ function renderBoard(){
 
   roomsData.forEach((r, idx)=>{
     const subs = getSubRoomsForType(r.roomType, idx);
-    html += `<div style="background:white;border-radius:16px;padding:14px;margin-bottom:12px;"><b>${r.roomType}</b><p style="font-size:11px;color:#666;">${subs.length} rooms: ${subs.join(', ')}</p><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px;">`;
+       html += `<div style="background:white;border-radius:16px;padding:14px;margin-bottom:12px;"><b>${r.roomType}</b>
+   <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+    <input id="rn-${idx}" placeholder="Input room number e.g. 101" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:13px;">
+    <textarea id="bulk-${idx}" placeholder="Input room numbers in bulk e.g. 101, 102, 103" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:13px;resize:vertical;" rows="2"></textarea>
+    <div style="display:flex;gap:8px;">
+      <button onclick="window._lastBtn=this;saveRoomNumbers('${r.roomType}', ${idx})" style="flex:1;background:#111;color:#D4AF37;border:none;padding:12px;border-radius:10px;font-weight:900;font-size:13px;">💾 Save Numbers<br><span style="font-size:11px; font-weight:90;">This will replace the room numbers with the new ones you are adding now</span></button>
+      <button onclick="window._lastBtn=this;addRoomNumber('${r.roomType}', ${idx})" style="flex:1;background:#000;color:#fff;border:2px solid #D4AF37;padding:12px;border-radius:10px;font-weight:900;font-size:13px;">➕ Add Room<br><span style="font-size:11px; font-weight:90;">This will just add the new rooms you just added, to the existing ones</span></button>
+    </div>
+  </div>
+  <p style="font-size:11px;color:#666;margin-top:6px;">${subs.length} rooms: ${subs.join(', ')}</p><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px;">`;
 
     subs.forEach(num=>{
       const info = getRoomStatus(r.roomType, num);
       const isDirty = info.status === 'Dirty';
       const guestText = info.booking ? `<br><span style="font-size:11px;">${info.booking.name} • ${info.booking.code}</span>` : '';
-      html += `<div onclick="handleRoomCardClick('${r.roomType}','${num}')" style="background:${info.color};border:2px solid ${info.border};padding:14px;border-radius:14px;cursor:${isDirty?'pointer':'default'};"><b>Room ${num}</b><p style="font-size:11px;margin-top:6px;">${info.status==='Free'?'🟢 ':info.status==='Occupied'?'🟡 ':info.status==='Reserved'?'🔵 ':'🔴 '}${info.label}${guestText}</p>${isDirty?'<p style="font-size:10px;color:#991b1b;margin-top:4px;">👆 Tap to mark Free & Clean</p>':''}</div>`;
+      html += `<div onclick="handleRoomCardClick('${r.roomType}','${num}')" style="background:${info.color};border:2px solid ${info.border};padding:14px;border-radius:14px;cursor:${isDirty?'pointer':'default'};"><b>Room ${num}</b><p style="font-size:11px;margin-top:6px;">${info.status==='Free'?'🟢 ':info.status==='Occupied'?'🟡 ':info.status==='Reserved'?'🔵 ':'🔴 '}${info.label}${guestText}</p>${isDirty?'<p style="font-size:10px;color:#991b1b;margin-top:4px;">👆 Tap to mark Free & Clean</p>':''}<button onclick="event.stopPropagation();deleteRoomNumber('${r.roomType}', ${idx}, '${num}', this)" style="background:#ef4444;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-weight:700;font-size:11px;margin-top:8px;width:100%;">🗑️ Delete Room</button></div>`;
     });
 
     html += `</div></div>`;
@@ -1679,9 +2294,126 @@ function handleRoomCardClick(roomType, roomNumber){
   renderBoard();
 }
 
+async function saveRoomNumbers(roomType, idx){
+  const btn = window._lastBtn;
+  const restore = btn ? setBtnLoading(btn, "Saving...") : function(){};
+  try{
+    // 1. Single box
+    const singleInput = document.getElementById('rn-' + idx);
+    const singleText = singleInput ? singleInput.value.trim() : '';
+    // 2. Bulk box
+    const bulkInput = document.getElementById('bulk-' + idx);
+    const bulkText = bulkInput ? bulkInput.value.trim() : '';
+
+    // Combine both - split by comma, space, or new line
+    let nums = [];
+    if(singleText){
+      nums = nums.concat(singleText.split(/[, \n]+/).map(s=>s.trim()).filter(s=>s));
+    }
+    if(bulkText){
+      nums = nums.concat(bulkText.split(/[, \n]+/).map(s=>s.trim()).filter(s=>s));
+    }
+
+    if(!nums.length){ restore(); alert('Input room numbers e.g. 101, 102, 103'); return; }
+
+    // Remove duplicates, keep order
+    nums = [...new Set(nums)];
+
+    if(roomsData[idx]) roomsData[idx].roomNumbers = nums.join(',');
+    await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"saveRoomNumbers", roomType: roomType, roomNumbers: nums.join(',')})});
+    restore();
+    renderBoard();
+    alert('Rooms Saved! ✅');
+  }catch(e){
+    restore();
+    alert('Save failed: ' + e.message);
+  }
+}
+
+async function deleteRoomNumber(roomType, idx, roomNumber, btn){
+  if(!confirm(`Delete Room ${roomNumber} from ${roomType}?`)) return;
+  const restore = btn ? setBtnLoading(btn, "Deleting...") : function(){};
+  try{
+    // Get current numbers for THIS type only
+    let current = getSubRoomsForType(roomType, idx);
+    let updated = current.filter(n => String(n) !== String(roomNumber));
+    if(roomsData[idx]) roomsData[idx].roomNumbers = updated.join(',');
+    await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"saveRoomNumbers", roomType: roomType, roomNumbers: updated.join(',')})});
+    restore();
+    renderBoard();
+  }catch(e){
+    restore();
+    alert('Delete failed: ' + e.message);
+  }
+}
+async function addRoomNumber(roomType, idx){
+  const btn = window._lastBtn;
+  const restore = btn ? setBtnLoading(btn, "Adding...") : function(){};
+  try{
+    // Read both boxes - same as Save
+    const singleInput = document.getElementById('rn-' + idx);
+    const singleText = singleInput ? singleInput.value.trim() : '';
+    const bulkInput = document.getElementById('bulk-' + idx);
+    const bulkText = bulkInput ? bulkInput.value.trim() : '';
+
+    let newNums = [];
+    if(singleText) newNums = newNums.concat(singleText.split(/[, \n]+/).map(s=>s.trim()).filter(s=>s));
+    if(bulkText) newNums = newNums.concat(bulkText.split(/[, \n]+/).map(s=>s.trim()).filter(s=>s));
+
+    if(!newNums.length){ restore(); alert('Input new room number e.g. 106'); return; }
+
+    // Get existing rooms - DON'T override them
+    let existing = getSubRoomsForType(roomType, idx);
+    // Add only numbers wey no dey there already
+    newNums.forEach(n => { if(!existing.includes(n)) existing.push(n); });
+
+    if(roomsData[idx]) roomsData[idx].roomNumbers = existing.join(',');
+    await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"saveRoomNumbers", roomType: roomType, roomNumbers: existing.join(',')})});
+    restore();
+    renderBoard();
+    alert('Room Added! ✅');
+  }catch(e){
+    restore();
+    alert('Add failed: ' + e.message);
+  }
+}
+
 function renderMoney(){
-  const today = new Date().toISOString().slice(0,10);
-  const todayPaid = allData.filter(b=> String(b.checkin||'').slice(0,10)===today || String(b.status||'').includes('Checked-Out')).reduce((s,b)=>s+getPaidAmount(b),0);
+  // === FIXED DAILY LOGIC - fits your data ===
+  // Hotel day: 6am to 6am. If e never reach 6am, we still dey yesterday.
+  const now = new Date();
+  const hotelNow = new Date(now);
+  if(now.getHours() < 6) hotelNow.setDate(hotelNow.getDate() - 1);
+  const todayKey = hotelNow.getFullYear() + '-' + String(hotelNow.getMonth()+1).padStart(2,'0') + '-' + String(hotelNow.getDate()).padStart(2,'0');
+
+  // Helper: turn "21 Nov 2026" / "2026-11-21" / "11/21/2026" -> "2026-11-21"
+  function toKey(dateStr){
+    if(!dateStr) return "";
+    const s = String(dateStr).trim();
+    if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+    const months = {jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
+    const m = s.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+    if(m && months[m[2].toLowerCase().slice(0,3)]) return m[3] + '-' + months[m[2].toLowerCase().slice(0,3)] + '-' + String(m[1]).padStart(2,'0');
+    const m2 = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if(m2) return m2[3] + '-' + String(m2[1]).padStart(2,'0') + '-' + String(m2[2]).padStart(2,'0');
+    const d = new Date(s);
+    if(!isNaN(d)) return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    return "";
+  }
+
+  // TODAY ONLY - bookings wey checkin na today
+  const todayBookingsList = allData.filter(b => toKey(b.checkin || b.date || b.created) === todayKey);
+  const todayPaid = todayBookingsList.reduce((s,b)=>s+getPaidAmount(b),0);
+  const todayBookingsCount = todayBookingsList.length;
+
+  // TODAY ONLY - food orders wey happen today
+  const todayFoodRev = posOrders.filter(o => toKey(o.date || o.created || o.createdAt) === todayKey).reduce((s,o)=>s+Number(o.price)*Number(o.qty||1),0);
+
+  // TODAY ONLY - expenses wey happen today
+  const todayExpenses = expensesList.filter(e => toKey(e.date || e.created) === todayKey).reduce((s,e)=>s+Number(e.amount||0),0);
+  const todayProfit = (todayPaid + todayFoodRev) - todayExpenses;
+
+  // ALL-TIME - keep am for top cards, no change
   const totalPaid = allData.reduce((s,b)=>s+getPaidAmount(b),0);
   const totalBalance = allData.filter(b=> getBalance(b)>0).reduce((s,b)=>s+getBalance(b),0);
   const totalRev = allData.filter(b=> String(b.status||'').match(/Paid|Approved|Checked-In|Checked-Out/)).reduce((s,b)=>s+getTotalBill(b),0);
@@ -1695,9 +2427,10 @@ function renderMoney(){
     <div style="background:white;padding:14px;border-radius:16px;"><b>$${totalPaid.toLocaleString()}</b><p style="font-size:10px;color:#888;">PAID SO FAR</p></div>
     <div style="background:#fee2e2;padding:14px;border-radius:16px;"><b style="color:#991b1b;">$${totalBalance.toLocaleString()}</b><p style="font-size:10px;color:#991b1b;">BALANCE REMAINING</p></div>
   </div>
-  <div style="background:white;padding:14px;border-radius:16px;margin-top:12px;"><b>📊 Daily Report — Today</b>
-    <p style="font-size:12px;margin-top:6px;">Today Paid: <b>$${todayPaid.toLocaleString()}</b> • Today Bookings: ${allData.filter(b=>String(b.checkin||'').slice(0,10)===today).length}<br>
-    Rooms Paid: $${totalPaid.toLocaleString()} • Food + Pool: $${totalFoodRev.toLocaleString()} • Expenses: -$${totalExpenses.toLocaleString()}<br><b>Profit: $${profit.toLocaleString()}</b></p>
+  <div style="background:white;padding:14px;border-radius:16px;margin-top:12px;"><b>📊 Daily Report — Today (${todayKey}) • Resets 6am</b>
+    <p style="font-size:12px;margin-top:6px;">Today Paid (Rooms): <b>$${todayPaid.toLocaleString()}</b> • Today Bookings: ${todayBookingsCount}<br>
+    Rooms Paid Today: $${todayPaid.toLocaleString()} • Food + Pool Today: $${todayFoodRev.toLocaleString()} • Expenses Today: -$${todayExpenses.toLocaleString()}<br><b>Today Profit: $${todayProfit.toLocaleString()}</b></p>
+    <p style="font-size:11px;color:#888;margin-top:6px;">All-time profit (below) still dey: $${profit.toLocaleString()} — Daily go reset to $0 by 6am tomorrow.</p>
   </div>
   <div style="background:white;padding:14px;border-radius:16px;margin-top:12px;"><b>⚠️ Balances Still Owed (Room + Food - Paid, Checked-Out excluded)</b>
     <div style="margin-top:8px;">${allData.filter(b=>getBalance(b)>0).map(b=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eee;font-size:12px;"><span>${b.code} • ${b.name} • ${b.room}<br><span style="color:#666;">Room $${b.amount} + Food $${getFoodBill(b.code)} = Total $${getTotalBill(b)} • Paid $${getPaidAmount(b)}</span></span><b style="color:#991b1b;">Bal $${getBalance(b)}</b></div>`).join('')||'All paid ✅ — No balance owed'}</div></div>
@@ -1889,13 +2622,11 @@ function openCheckinWithPayment(code){
     <input id="checkinPayAmt" type="number" value="${bal}" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;">
     <label style="font-size:12px;font-weight:800;">Payment Method</label>
     <select id="checkinPayMethod" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;"><option>Cash at Reception</option><option>OPay Transfer</option><option>Bank Transfer</option><option>Paystack</option><option>Pay Later — Still Owing</option></select>
-    <button onclick="confirmCheckinWithPayment('${code}')" style="width:100%;background:#111;color:#D4AF37;border:none;padding:13px;border-radius:10px;font-weight:900;margin-top:12px;">✅ Check-In Guest</button>
+   <button onclick="confirmCheckinWithPayment('${code}', this)" style="width:100%;background:#111;color:#D4AF37;border:none;padding:13px;border-radius:10px;font-weight:900;margin-top:12px;">✅ Check-In Guest</button>
   `);
 }
-async function confirmCheckinWithPayment(code){
-  const btn = document.querySelector('#adminActionModal button'); // the Check-In button inside modal
-  if(btn){ btn.disabled = true; btn.innerHTML = '⏳ Checking In... Please wait...'; }
-  showPageLoader('Checking In... Collecting payment...');
+async function confirmCheckinWithPayment(code, btn){
+  const restore = setBtnLoading(btn, "Checking In...");
 
   try{
     const amt = Number(document.getElementById('checkinPayAmt').value||0);
@@ -1915,19 +2646,19 @@ async function confirmCheckinWithPayment(code){
   }catch(e){
     alert('Check-In failed: ' + e.message);
   } finally {
-    hidePageLoader();
-    // Button dey inside modal wey don close, no need to reset am
+    restore();
   }
 }
 
 // Check-Out: Assume don pay all — auto-clear balance
-async function checkoutWithBill(code){
+async function checkoutWithBill(code, btn){
   const b = allData.find(x=>x.code===code);
   const totalBill = getTotalBill(b);
   const bal = getBalance(b);
   if(!confirm(`Check-Out ${b.name}?\nTotal Bill: $${totalBill}\nBalance: $${bal}\n\nClick OK to mark as FULLY PAID and Check-Out.`)) return;
+const restore = setBtnLoading(btn, "Checking Out...");
 
-  showPageLoader('Checking Out... Collecting balance... Please wait...');
+ 
   try{
     if(bal > 0){
       await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"recordCash", code, cashAmount: bal, payMethod: "Cash at Reception - Check-Out"})});
@@ -1947,7 +2678,7 @@ async function checkoutWithBill(code){
   }catch(e){
     alert('Check-Out failed: ' + e.message);
   } finally {
-    hidePageLoader();
+    restore();
   }
 }
 function adminExtend(code){
@@ -2022,12 +2753,15 @@ async function confirmAdminReschedule(code){
   setTimeout(loadAll,1500);
 }
 
-async function updateStatus(code,newStatus){
+async function updateStatus(code,newStatus,btn){
   const approveBtn = document.getElementById(`approve-${code}`);
   const checkinBtn = document.getElementById(`checkin-${code}`);
   if(!confirm(`Change ${code} to ${newStatus}?`)) return;
-  
-  showPageLoader(`Updating to ${newStatus}...`);
+  let loadingText = "Updating...";
+  if(newStatus==='Approved') loadingText = "Approving...";
+  if(newStatus==='Disapproved') loadingText = "Disapproving...";
+  if(newStatus==='Cancelled') loadingText = "Cancelling...";
+  const restore = setBtnLoading(btn, loadingText);
 
   if(newStatus === 'Approved'){
     if(approveBtn){
@@ -2045,11 +2779,11 @@ async function updateStatus(code,newStatus){
     checkinBtn.innerText = "🏨 Checking-In...";
   }
 
-  await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"updateStatus",code,newStatus})}); 
-  hidePageLoader();
-  setTimeout(loadAll,1500); 
+   await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"updateStatus",code,newStatus})});
+  restore();
+  setTimeout(loadAll,1500);
 }
-async function deleteBooking(code){ if(!confirm(`DELETE ${code}?`)) return; await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"deleteBooking",code})}); setTimeout(loadAll,1500); }
+async function deleteBooking(code, btn){ if(!confirm(`DELETE ${code}?`)) return; const restore = setBtnLoading(btn, "Deleting..."); await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({action:"deleteBooking",code})}); restore(); setTimeout(loadAll,1500); }
 function filterCards(){ renderTab(); }
 function fillRoomSelect(){
   const sel = document.getElementById('abRoom'); if(!sel) return;
@@ -2067,33 +2801,19 @@ function fillRoomSelect(){
 }
 
 // === FINAL - ALL 6 TYPES, 5 ROOMS EACH, IN ORDER ===
-const ROOM_TYPE_MAP = {
-  "The Grand Opera Suite": [101,102,103,104,105],
-  "Eiffel River View Room": [106,107,108,109,110],
-  "Deluxe King Room": [111,112,113,114,115],
-  "Executive Double Room": [231,232,233,234,235],
-  "Family Suite": [241,242,243,244,245],
-  "Penthouse Loft": [251,252,253,254,255]
-};
-
 function updateManualRoomNumbers(){
   const typeSelect = document.getElementById('manualRoomType');
   const numSelect = document.getElementById('manualRoomNumber');
   if(!typeSelect || !numSelect) return;
-
-  if(typeSelect.options.length === 0){
-    typeSelect.innerHTML = Object.keys(ROOM_TYPE_MAP).map(k => 
-      `<option value="${k}">${k}</option>`
-    ).join('');
+  // Build options from roomsData - no more hardcoded
+  if(!typeSelect.dataset.built || typeSelect.options.length !== roomsData.length){
+    typeSelect.innerHTML = roomsData.map(r=>`<option value="${r.roomType}">${r.roomType} - ${r.available} avail</option>`).join('');
+    typeSelect.dataset.built = "1";
   }
-
-  const numbers = ROOM_TYPE_MAP[typeSelect.value] || [101,102,103,104,105];
-
-  numSelect.innerHTML = numbers.map(n => 
-    `<option value="${n}">Room ${n} - Free & Clean</option>`
-  ).join('');
+  const idx = roomsData.findIndex(r=>r.roomType===typeSelect.value);
+  const numbers = getSubRoomsForType(typeSelect.value, idx);
+  numSelect.innerHTML = numbers.map(n=>`<option value="${n}">Room ${n} - Free & Clean</option>`).join('');
 }
-
 function openAddBooking(){ fillRoomSelect(); document.getElementById('addModal').classList.add('open');
   updateManualRoomNumbers();
  }

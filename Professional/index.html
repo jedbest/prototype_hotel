@@ -29,7 +29,7 @@
     <div class="hero-content">
       <div class="hero-badge"><span id="heroBadge">✦ NSUKKA'S ONLY 5-STAR</span></div>
       <div id="promoBanner" style="display:none;background:#D4AF37;color:#111;padding:10px;border-radius:10px;font-weight:800;margin:10px 0;text-align:center;"></div>
-      <div class="hero-rating">★★★★★ <span>4.9</span> <i>• 2,300+ happy guests</i></div>
+    <div class="hero-rating" id="heroRating">★★★★★ <span>4.9</span> <i>• 2,300+ happy guests</i></div>
      <h1><span id="heroTitle1">Your Luxury Escape</span><br><span id="heroTitle2">Awaits in Nsukka</span></h1>
       <p class="hero-sub" id="heroSub">Sleep like royalty, pay like home.</p>
     
@@ -38,13 +38,7 @@
   
   </div>
 
-  <!-- STATS -->
-  <div class="home-stats">
-    <div><b>120+</b><span>Luxury Rooms</span></div>
-    <div><b>15k+</b><span>Happy Guests</span></div>
-    <div><b>4.9★</b><span>Guest Rating</span></div>
-    <div><b>24/7</b><span>Power & Service</span></div>
-  </div>
+<div class="home-stats" id="homeStatsGrid"></div>
 
   <!-- FEATURED ROOMS -->
   <div class="featured">
@@ -65,78 +59,27 @@
   <h2 style="text-align:center;">More Than Just A Stay</h2>
   <p style="text-align:center;color:#777;font-size:14px;margin:-8px 0 18px 0;">No be just room. Na experience.</p>
 
-  <div class="why-grid-img" id="whyGrid">
-    <!-- 1. POOL -->
-    <div class="why-img-card" onclick="showPage('rooms')">
-      <img src="https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=800&q=80" alt="Infinity Pool">
-      <div class="why-img-overlay"></div>
-      <div class="why-img-text">
-        <span class="why-img-tag">24HRS OPEN</span>
-        <h3>Infinity Pool + Sky Bar</h3>
-        <p>Swim under the stars. Sunset view over Nsukka hills.</p>
-        <span class="why-img-link">Explore Rooms →</span>
-      </div>
-    </div>
+  <div class="why-grid-img" id="whyGrid"></div>
 
-    <!-- 2. FOOD -->
-    <div class="why-img-card" onclick="showPage('rooms')">
-      <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&q=80" alt="Fine Dining">
-      <div class="why-img-overlay"></div>
-      <div class="why-img-text">
-        <span class="why-img-tag">CHEF'S TABLE</span>
-        <h3>Nigerian Flavours, Elevated</h3>
-        <p>From ofe nsala to continental — served in-room in 15 mins.</p>
-        <span class="why-img-link">Explore Rooms →</span>
-      </div>
-    </div>
-
-    <!-- 3. BEDROOM -->
-    <div class="why-img-card" onclick="showPage('rooms')">
-      <img src="https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800&q=80" alt="Luxury Bedroom">
-      <div class="why-img-overlay"></div>
-      <div class="why-img-text">
-        <span class="why-img-tag">KING BEDS</span>
-        <h3>Sleep Like Royalty</h3>
-        <p>Blackout curtains, rain shower & premium toiletries.</p>
-        <span class="why-img-link">Explore Rooms →</span>
-      </div>
-    </div>
-
-    <!-- 4. POWER / SECURITY -->
-    <div class="why-img-card" onclick="showPage('rooms')">
-      <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80" alt="Hotel Building">
-      <div class="why-img-overlay"></div>
-      <div class="why-img-text">
-        <span class="why-img-tag">NEVER A BLACKOUT</span>
-        <h3>24/7 Power & Security</h3>
-        <p>CCTV, keycard & trained security, day and night.</p>
-        <span class="why-img-link">Explore Rooms →</span>
-      </div>
-    </div>
+<!-- REVIEWS - NO HARDCODED, ONLY REAL -->
+<div class="reviews">
+  <span class="eyebrow">GUEST LOVE</span>
+  <h2>What Guests Say</h2>
+  <div class="review-scroll" id="reviewsGrid">
+    <p style="font-size:13px;color:#888;padding:16px;">Loading reviews...</p>
   </div>
 </div>
-
-  <!-- REVIEWS -->
-  <div class="reviews">
-    <span class="eyebrow">GUEST LOVE</span>
-    <h2>What Guests Say</h2>
-    <div class="review-scroll"  id="reviewsGrid">
-      <div class="review-card"><div>★★★★★</div><p>"Best sleep I don get for Enugu State. Room clean, AC cold, power no blink once."</p><b>— Chiamaka O., Lagos</b><small>Grand Opera Suite • 2 nights</small></div>
-      <div class="review-card"><div>★★★★★</div><p>"I booked for my wedding night. Staff decorated the room, pool was magic."</p><b>— Mr & Mrs Eze, Enugu</b><small>Penthouse Loft • 1 night</small></div>
-      <div class="review-card"><div>★★★★★</div><p>"Booked on WhatsApp in 5 mins. Paid at hotel. No wahala at all."</p><b>— Ifeanyi K., Abuja</b><small>Deluxe Room • 3 nights</small></div>
-    </div>
-  </div>
 
   <!-- LOCATION CTA -->
   <div class="home-cta">
     <div>
       <span class="eyebrow" style="color:#D4AF37;">FIND US EASILY</span>
-      <h2 style="color:#D4AF37;">2 Mins From Ogige<br>Main Market, Nsukka</h2>
-      <p>Behind Ogige Main Market, Nsukka, Enugu State. Safe, central, quiet.</p>
+<h2 id="homeCtaTitle" style="color:#D4AF37;">2 Mins From Ogige<br>Main Market, Nsukka</h2>
+<p id="homeCtaText">Behind Ogige Main Market, Nsukka, Enugu State. Safe, central, quiet.</p>
     </div>
     <div class="home-cta-btns">
       <button onclick="showPage('rooms')" class="btn-gold">Book Now — Reserve Your Stay</button>
-      <a href="https://wa.me/2349134435650" target="_blank" class="btn-ghost" style="text-align:center;text-decoration:none;">💬 WhatsApp Us</a>
+      <a id="homeCtaWa" href="https://wa.me/2349134435650" target="_blank" class="btn-ghost" style="text-align:center;text-decoration:none;">💬 WhatsApp Us</a>
     </div>
   </div>
 </section>
@@ -276,7 +219,7 @@
       
 
         <div style="margin-top:24px; background:#FFF8E6; border:1px dashed #C8B896; border-radius:12px; padding:16px; font-size:13px;">
-          <b>House Rules:</b> Check-in 2PM • Check-out 12PM • No smoking • No pets • Free cancellation 24hrs before
+<div id="roomPoliciesList"></div>
         </div>
       </div>
 
@@ -365,6 +308,7 @@
       Amount: <b id="opayAmount">$0</b><br>
       <small>Transfer then upload receipt below</small>
     </div>
+    <div id="homepagePaymentsList"></div>
 
     <div id="paystackBox" style="display:none; background:#E3F2FD; border:1px solid #2196F3; border-radius:10px; padding:12px; margin-bottom:12px;">
       <b>💳 Paystack Payment</b><br>
@@ -422,6 +366,7 @@
       <input id="myPhone" placeholder="Enter phone to view" style="flex:1;padding:12px;border-radius:10px;border:1px solid #ccc;">
       <button onclick="loadMyBookings()" style="background:#111;color:#D4AF37;padding:12px 18px;border-radius:10px;font-weight:900;border:none;cursor:pointer;">View</button>
     </div>
+    
     <button id="myClearBtn" onclick="clearMyBookings()" style="display:none;margin:10px 0 0 auto;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;padding:8px 14px;border-radius:10px;font-weight:800;font-size:11px;cursor:pointer;">🗑️ Clear All History</button>
     <div style="display:flex;gap:8px;margin-top:14px;overflow-x:auto;">
       <button onclick="filterMyBookings('all',this)" class="my-tab" style="padding:8px 14px;border-radius:20px;border:1px solid #ddd;background:#111;color:#D4AF37;font-weight:800;font-size:12px;white-space:nowrap;">All</button>
@@ -430,12 +375,29 @@
       <button onclick="filterMyBookings('cancelled',this)" class="my-tab" style="padding:8px 14px;border-radius:20px;border:1px solid #ddd;background:#fff;font-weight:800;font-size:12px;white-space:nowrap;">Cancelled</button>
     </div>
     <div id="myList" style="margin-top:14px;display:grid;gap:14px;"></div>
-    <div style="background:#FFF8E6;border:1px solid #E8DCC0;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.5;white-space:normal;word-wrap:break-word;margin:12px 12px 90px 12px;text-align:center;"><b>Refund Policy:</b> Cancel 24hrs+ before check-in = 100% refund • Less than 24hrs = 50% refund • After check-in date = No refund.
-    <br> <b style="color:#111;">Need help?</b> <a href="https://wa.me/2349134435650" target="_blank" style="color:#B9975B;font-weight:800;">WhatsApp us</a> with your booking code.
+    <div id="homepagePoliciesList" style="background:#FFF8E6;border:1px solid #E8DCC0;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.5;margin:12px;">
     </div>
-     
- 
+
+  <!-- === GUEST REVIEW - PUBLIC WEBSITE === -->
+<div id="reviewSection" style="background:#eee0e0;padding:20px;border-radius:18px;margin-top:20px; margin:12px 12px 60px 12px;">
+  <h3 style="margin:0;">⭐ How was your stay?</h3>
+  <p style="font-size:12px;color:#4e4c4c;">Help us serve you better — drop your rating + comment</p>
+
+  <input id="revName" placeholder="Your name" style="width:100%;padding:12px;border-radius:12px;border:1px solid #e5dcc5;margin-top:10px;">
+  
+  <div style="margin-top:12px;font-size:28px;cursor:pointer;" id="revStars">
+    <span onclick="setRating(1)">⭐</span><span onclick="setRating(2)">⭐</span><span onclick="setRating(3)">⭐</span><span onclick="setRating(4)">⭐</span><span onclick="setRating(5)">⭐</span>
+    <span id="revRatingText" style="font-size:13px;color:#4e4c4c;margin-left:8px;">Tap a star</span>
   </div>
+
+  <textarea id="revComment" placeholder="What did you love? What should we fix? e.g. Clean rooms, slow WiFi..." style="width:100%;padding:12px;border-radius:12px;border:1px solid #e5dcc5;margin-top:10px;min-height:80px;"></textarea>
+
+  <button onclick="submitReview()" style="width:100%;padding:13px;border:none;border-radius:12px;background:#9C6B2E;color:#fff;font-weight:900;margin-top:10px;cursor:pointer;">💾 Submit Review</button>
+  <p id="revMsg" style="font-size:12px;color:#166534;margin-top:8px;"></p>
+
+  <div id="publicReviewsList" style="margin-top:16px;"></div>
+</div>
+ </div>
 </section>
 
 <div id="manageModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;align-items:center;justify-content:center;padding:16px;">
@@ -460,12 +422,7 @@
   </div>
 
   <!-- STATS - LIKE ROOM CARDS -->
-  <div class="about-stats">
-    <div class="stat-card"><h2 id="aboutStat1Val">2018</h2><p id="aboutStat1Label">Year Founded</p></div>
-<div class="stat-card"><h2 id="aboutStat2Val">120+</h2><p id="aboutStat2Label">Luxury Rooms</p></div>
-<div class="stat-card"><h2 id="aboutStat3Val">15k+</h2><p id="aboutStat3Label">Happy Guests</p></div>
-<div class="stat-card"><h2 id="aboutStat4Val">4.9★</h2><p id="aboutStat4Label">Guest Rating</p></div>
-  </div>
+ <div class="about-stats" id="aboutStatsGrid"></div>
 
   <!-- OUR STORY -->
   <div class="about-section">
@@ -486,31 +443,10 @@
 </div>
   </div>
 
+  <div id="aboutCustomList" class="about-section"></div>
+
   <!-- WHY CHOOSE US - CARD STYLE LIKE YOUR ROOMS -->
-  <div class="about-choose">
-    <span class="section-label" style="text-align:center;display:block;">WHY GUESTS CHOOSE US</span>
-    <h2 style="text-align:center;">Comfort You Can Feel</h2>
-    <div class="choose-grid">
-      <div class="choose-card">
-       <div class="choose-icon" id="chooseIcon1">🛏️</div>
-<h3 id="chooseTitle1">Luxury Rooms</h3>
-<p id="chooseDesc1">King beds, blackout curtains, Smart TVs and rain showers. Designed for deep sleep.</p>
-</div>
-     <div class="choose-icon" id="chooseIcon2">🍽️</div>
-<h3 id="chooseTitle2">Signature Restaurant</h3>
-<p id="chooseDesc2">Local and continental dishes from our award-winning chef, open 24/7.</p>
-</div>
-      <div class="choose-card">
-       <div class="choose-icon" id="chooseIcon3">🔒</div>
-<h3 id="chooseTitle3">Safe & Secure</h3>
-<p id="chooseDesc3">24/7 power, CCTV, keycard access, and trained security. Your safety first.</p>
-</div>
-      <div class="choose-icon" id="chooseIcon4">⚡</div>
-<h3 id="chooseTitle4">Fast Service</h3>
-<p id="chooseDesc4">Room service in under 15 minutes. Because luxury should not wait.</p>
-</div>
-    </div>
-  </div>
+<div class="choose-grid" id="aboutChooseGrid"></div>
 
   <!-- CTA -->
   <div class="about-cta">
@@ -559,23 +495,27 @@
     </div>
 
     <!-- RIGHT: INFO -->
-    <div class="contact-info-box">
+    <div class="contact-info-box" style="width: 100%;">
       <h3>Visit Us</h3>
-      
-   <div><b>Address</b><br><span id="contactAddress">Behind Ogige Main Market, Nsukka, Enugu State, Nigeria</span></div>
-<div><b>Open Hours</b><br><span id="contactHours">Check-in: 24hrs / Restaurant: 6am - 11pm</span></div>
+
+   <div><b style="font-size:18px; font-weight:800; margin-bottom:4px;">Address</b><br><span id="contactAddress" style="font-size:12px; color:#666;">Behind Ogige Main Market, Nsukka, Enugu State, Nigeria</span></div>
+<div><b style="font-size:18px; font-weight:800; margin-bottom:4px;">Open Hours</b><br><span id="contactHours" style="font-size:12px; color:#666;">Check-in: 24hrs / Restaurant: 6am - 11pm</span></div>
+<div id="homepageExtraContacts"></div>
 
       <div class="socials">
         <h4>Follow Lumina</h4>
-        <div class="social-grid">
-         <a id="socialIg" href="https://instagram.com/luminahotel" target="_blank" class="social-btn ig">📸 <b>Instagram</b><small>@luminahotel</small></a>
-          <a id="socialFb" href="https://facebook.com/luminahotel" target="_blank" class="social-btn fb">📘 <b>Facebook</b><small>Lumina Hotel</small></a>
-         <a id="socialWa" href="https://wa.me/2349134435650"  target="_blank" class="social-btn wa">💬 <b>WhatsApp</b><small>Chat Now</small></a>
-         <a id="socialTk" href="https://tiktok.com/@luminahotel" target="_blank" class="social-btn tk">🎵 <b>TikTok</b><small>Tour Rooms</small></a>
-        </div>
+      <div class="social-grid">
+  <a id="socialIg" href="https://instagram.com/luminahotel" target="_blank" class="social-btn ig">📸 <b>Instagram</b><small>@luminahotel</small></a>
+  <a id="socialFb" href="https://facebook.com/luminahotel" target="_blank" class="social-btn fb">📘 <b>Facebook</b><small>Lumina Hotel</small></a>
+  <a id="socialWa" href="https://wa.me/2349134435650" target="_blank" class="social-btn wa">💬 <b>WhatsApp</b><small>Chat Now</small></a>
+  <a id="socialTk" href="https://tiktok.com/@luminahotel" target="_blank" class="social-btn tk">🎵 <b>TikTok</b><small>Tour Rooms</small></a>
+
+  <!-- NEW - Extra contacts from Editor go enter here automatically -->
+  <div id="homepageContacts" style="display:contents;"></div>
+</div>
       </div>
 
-     <a id="mapBtn" class="map-btn" ... href="https://maps.google.com/?q=Ogige+Main+Market+Nsukka"> style="width:100%; justify-content:center; margin-top:16px;">
+     <a id="mapBtn" class="map-btn" ... href="https://maps.google.com/?q=Ogige+Main+Market+Nsukka" style="width:100%; justify-content:center; margin-top:16px;">
         📍 Open in Google Maps
       </a>
     </div>

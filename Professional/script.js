@@ -18,9 +18,15 @@ async function loadWebsiteConfig(){
   }
   selectedRoom = roomsData[0];
   // Apply hotel info
-  applyWebsiteConfigToPage();
-  renderFeatured();
-  renderRooms(roomsData);
+applyWebsiteConfigToPage();
+renderFeatured();
+renderRooms(roomsData);
+renderHomepageReviews();
+renderHomepageContacts();
+renderAboutHomepage();
+renderHomepagePayments();  // <-- ADD THIS
+renderHomepagePolicies();  // <-- ADD THIS - My Bookings refund only
+renderHomepageHome();  // <-- ADD THIS - Home page hero, promo, why, about
 }
 
 function applyWebsiteConfigToPage(){
@@ -381,6 +387,8 @@ function goBackToRooms(){
 
 function goBookings(){
   showPage('bookings');
+  // After websiteConfig load, or inside showPage('mybookings'):
+renderHomepagePolicies();
   loadMyBookings();
 }
 function calcNights(){
@@ -572,6 +580,8 @@ if(document.getElementById('dImg3')) document.getElementById('dImg3').src = sele
   showPage('roomDetail');
   checkAvailabilityForRoom(selectedRoom.name);
   renderAvailabilityCalendar(selectedRoom.name);
+  // Inside your showRoomDetails() or openRoom() function, add:
+renderRoomDetailsPolicies();
 }
 function showRoomDetail(id){ openRoom(id); }
 function updatePriceDisplay(){
@@ -1667,4 +1677,278 @@ async function specialRequestFixed(code){
   const msg = encodeURIComponent(`Hello Lumina! Special request for booking ${code} (${b.room}, ${fmtDateShort(b.checkin)}): ${text}`);
   window.open('https://wa.me/2349134435650?text=' + msg, '_blank');
   alert('Request saved + WhatsApp opened.');
+}
+
+let selectedRating = 0;
+
+function setRating(n){
+  selectedRating = n;
+  document.getElementById('revRatingText').innerText = n + ' / 5 stars';
+  // Highlight stars
+  const stars = document.querySelectorAll('#revStars span');
+  stars.forEach((s,i)=>{
+    if(i < 5) s.style.opacity = i < n ? '1' : '0.3';
+  });
+}
+
+function submitReview(){
+  const name = document.getElementById('revName').value.trim();
+  const comment = document.getElementById('revComment').value.trim();
+  if(!selectedRating){ alert('Please tap a star first ⭐'); return; }
+  if(!comment){ alert('Please write small comment'); return; }
+
+  const review = {
+    name: name || 'Guest',
+    rating: selectedRating,
+    comment: comment,
+    date: new Date().toISOString().slice(0,10), // 2026-11-26
+    month: new Date().getFullYear() + '-' + String(new Date().getMonth()+1).padStart(2,'0'), // 2026-11
+    createdAt: new Date().toLocaleString()
+  };
+
+  let all = JSON.parse(localStorage.getItem('guestReviews')||"[]");
+  all.unshift(review);
+  localStorage.setItem('guestReviews', JSON.stringify(all));
+  // Also send to backend so Admin + Homepage for all phones fit see am
+try{
+  fetch(SCRIPT_URL,{method:'POST', body: JSON.stringify({action:'saveGuestReview', review: review})});
+}catch(e){}
+
+  document.getElementById('revMsg').innerText = 'Thank you ' + review.name + '! Your review don save ✅';
+  document.getElementById('revName').value = '';
+  document.getElementById('revComment').value = '';
+  selectedRating = 0;
+  document.getElementById('revRatingText').innerText = 'Tap a star';
+  showPublicReviews();
+}
+
+function showPublicReviews(){
+  const el = document.getElementById('publicReviewsList');
+  if(!el) return;
+  const all = JSON.parse(localStorage.getItem('guestReviews')||"[]").slice(0,5);
+  if(!all.length){ el.innerHTML = '<p style="font-size:12px;color:#888;">No reviews yet — be the first!</p>'; return; }
+  el.innerHTML = '<h4 style="margin:10px 0;">Recent Reviews</h4>' + all.map(r => `
+    <div style="border-bottom:1px solid #eee;padding:10px 0;font-size:13px;">
+      <b>${r.name}</b> — ${'⭐'.repeat(r.rating)} <span style="color:#888;font-size:11px;">${r.date}</span><br>${r.comment}
+    </div>`).join('');
+}
+showPublicReviews();
+
+// Homepage Policies render:
+const _polGrid = document.getElementById('policiesGrid');
+if(_polGrid){
+  const policiesHtml = (websiteConfig.policiesList||[]).map(p=>`<div><b>${p.title}</b><p>${p.value}</p></div>`).join('');
+  _polGrid.innerHTML = policiesHtml || 'No policies yet';
+}
+
+function renderHomepageReviews(){
+  const grid = document.getElementById('reviewsGrid');
+  if(!grid) return;
+
+  // 1. Admin reviews - from Website Editor (websiteConfig.reviews)
+  const adminReviews = (typeof websiteConfig !== 'undefined' && websiteConfig.reviews) ? websiteConfig.reviews : [];
+
+  // 2. Customer reviews - from website review form (localStorage)
+  const customerReviews = JSON.parse(localStorage.getItem('guestReviews')||"[]").map(r => ({
+    name: r.name, loc: '', room: '', rating: r.rating, text: r.comment, source: 'customer', date: r.date
+  }));
+
+  // Combine: customer first (newest), then admin
+  const all = [...customerReviews, ...adminReviews].filter(r => (r.text||'').trim() !== '');
+
+  if(!all.length){
+    grid.innerHTML = '<p style="font-size:13px;color:#888;padding:16px;">No reviews yet — be the first to share your experience! ⭐</p>';
+    return;
+  }
+
+  grid.innerHTML = all.map(r => `
+    <div class="review-card">
+      <div>${'★'.repeat(Number(r.rating||5))}${'☆'.repeat(5 - Number(r.rating||5))}</div>
+      <p>"${r.text}"</p>
+      <b>— ${r.name}${r.loc ? ', ' + r.loc : ''}</b>
+      <small>${r.room ? r.room + ' • ' : ''}${r.date || ''} ${r.source==='customer' ? '• Verified Guest' : ''}</small>
+    </div>
+  `).join('');
+}
+
+// Call am after you load websiteConfig for homepage
+// e.g. after: websiteConfig = await fetch(...websiteConfig...)
+// Add: renderHomepageReviews();
+
+
+function renderHomepageContacts(){
+  const h = websiteConfig.hotel||{};
+
+  // 1. Update your EXISTING fixed contacts from Editor - so if Admin change phone, contact page go change too
+  const callLink = document.getElementById('contactCallLink');
+  if(callLink && h.phone) callLink.href = 'tel:' + h.phone;
+  const callText = document.getElementById('contactCallText');
+  if(callText && h.phone) callText.textContent = h.phone + ' — Instant Response';
+  const waLink = document.getElementById('contactWaLink');
+  if(waLink && h.whatsapp) waLink.href = 'https://wa.me/' + h.whatsapp;
+  const emailLink = document.getElementById('contactEmailLink');
+  if(emailLink && h.email) emailLink.href = 'mailto:' + h.email;
+  const emailText = document.getElementById('contactEmailText');
+  if(emailText && h.email) emailText.textContent = h.email;
+  const addr = document.getElementById('contactAddress');
+  if(addr && h.address) addr.textContent = h.address;
+
+  // Socials - update existing ones too
+  if(document.getElementById('socialIg') && h.instagram) document.getElementById('socialIg').href = h.instagram;
+  if(document.getElementById('socialFb') && h.facebook) document.getElementById('socialFb').href = h.facebook;
+  if(document.getElementById('socialTk') && h.tiktok) document.getElementById('socialTk').href = h.tiktok;
+
+  // 2. NEW contacts from Editor - YouTube, X, etc.
+  const grid = document.getElementById('homepageContacts');
+  const extra = document.getElementById('homepageExtraContacts');
+  if(!grid) return;
+
+  const contacts = websiteConfig.hotelContacts||[];
+  let gridHtml = '';
+  let extraHtml = '';
+  contacts.forEach(c=>{
+    const title = (c.title||'').trim();
+    const value = (c.value||'').trim();
+    if(!title && !value) return;
+    // If value na link (http, www, youtube, x.com, etc) -> make am social button
+    if(value.startsWith('http') || value.includes('youtube') || value.includes('x.com') || value.includes('twitter') || value.includes('linkedin') || value.includes('tiktok') || value.includes('instagram') || value.includes('facebook')){
+      const href = value.startsWith('http') ? value : 'https://' + value;
+      let emoji = '🔗';
+      if(title.toLowerCase().includes('youtube')) emoji = '▶️';
+      if(title.toLowerCase().includes('x') || title.toLowerCase().includes('twitter')) emoji = '𝕏';
+      if(title.toLowerCase().includes('linkedin')) emoji = '💼';
+      if(title.toLowerCase().includes('telegram')) emoji = '✈️';
+      gridHtml += `<a href="${href}" target="_blank" class="social-btn">${emoji} <b>${title}</b><small>${value}</small></a>`;
+    } else {
+      // If na phone / text -> show for Visit Us box
+      extraHtml += `<div><b>${title}</b><br><span>${value}</span></div>`;
+    }
+  });
+  grid.innerHTML = gridHtml;
+  if(extra) extra.innerHTML = extraHtml;
+}
+
+function renderHomepagePayments(){
+  const el = document.getElementById('homepagePaymentsList');
+  if(!el) return;
+  const p = websiteConfig.payments||{};
+  let html = `<div><b>OPay:</b> ${p.opayNumber||''} - ${p.opayName||''}</div>`;
+  (websiteConfig.paymentsList||[]).forEach(m=>{
+    html += `<div><b>${m.title}:</b> ${m.value}</div>`;
+  });
+  el.innerHTML = html;
+}
+
+function renderRoomDetailsPolicies(){
+  const el = document.getElementById('roomPoliciesList');
+  if(!el) return;
+  // Only policies wey be for Room Details or Both
+  const list = (websiteConfig.policiesList||[]).filter(p => p.showIn=='room' || p.showIn=='both' || !p.showIn);
+  if(!list.length){ el.innerHTML = ''; return; }
+  el.innerHTML = list.map(p=>`<div style="margin-bottom:8px;font-size:13px;"><b>${p.title}:</b> ${p.value}</div>`).join('');
+}
+
+function renderHomepagePolicies(){
+  const el = document.getElementById('homepagePoliciesList');
+  if(!el) return;
+  // Only policies wey be for My Bookings or Both - NO Check-In, NO House Rules go enter here
+  const list = (websiteConfig.policiesList||[]).filter(p => p.showIn=='bookings' || p.showIn=='both');
+  if(!list.length){ el.innerHTML = '<b>Refund Policy:</b> No policy yet.'; return; }
+  el.innerHTML = list.map(p=>`<div style="margin-bottom:6px;"><b>${p.title}:</b> ${p.value}</div>`).join('') + `<br><b>Need help?</b> <a href="https://wa.me/2349134435650" target="_blank" style="color:#B9975B;font-weight:800;">WhatsApp us</a> with your booking code.`;
+}
+
+function renderAboutHomepage(){
+  // STATS - same design: <div class="stat-card"><h2>...</h2><p>...</p></div>
+  const statsEl = document.getElementById('aboutStatsGrid');
+  if(statsEl){
+    const stats = websiteConfig.aboutStats && websiteConfig.aboutStats.length ? websiteConfig.aboutStats : [
+      {value:'2018', label:'Year Founded'},
+      {value:'120+', label:'Luxury Rooms'},
+      {value:'15k+', label:'Happy Guests'},
+      {value:'4.9★', label:'Guest Rating'},
+    ];
+    statsEl.innerHTML = stats.map(s=>`<div class="stat-card"><h2>${s.value}</h2><p>${s.label}</p></div>`).join('');
+  }
+
+  // CHOOSE - same design: <div class="choose-card"><div class="choose-icon">...</div><h3>...</h3><p>...</p></div>
+  const chooseEl = document.getElementById('aboutChooseGrid');
+  if(chooseEl){
+    const choose = websiteConfig.aboutChoose && websiteConfig.aboutChoose.length ? websiteConfig.aboutChoose : [
+      {icon:'🛏️', title:'Luxury Rooms', desc:'King beds, blackout curtains, Smart TVs and rain showers. Designed for deep sleep.'},
+      {icon:'🍽️', title:'Signature Restaurant', desc:'Local and continental dishes from our award-winning chef, open 24/7.'},
+      {icon:'🔒', title:'Safe & Secure', desc:'24/7 power, CCTV, keycard access, and trained security. Your safety first.'},
+      {icon:'⚡', title:'Fast Service', desc:'Room service in under 15 minutes. Because luxury should not wait.'},
+    ];
+    chooseEl.innerHTML = choose.map(c=>`
+      <div class="choose-card">
+        <div class="choose-icon">${c.icon||'✨'}</div>
+        <h3>${c.title}</h3>
+        <p>${c.desc}</p>
+      </div>`).join('');
+  }
+
+  // CUSTOM - Our Mission etc. - same about-section style
+  const customEl = document.getElementById('aboutCustomList');
+  if(customEl){
+    customEl.innerHTML = (websiteConfig.aboutCustom||[]).map(f=>`
+      <div class="about-text" style="text-align:center;max-width:700px;margin:0 auto;">
+        <span class="section-label">${f.title}</span>
+        <p>${f.value}</p>
+      </div>`).join('');
+  }
+
+  // Hero + Story + Quote - update from Editor (keep design)
+  const a = websiteConfig.about||{};
+  if(document.getElementById('aboutHeroTitle') && a.heroTitle) document.getElementById('aboutHeroTitle').innerHTML = a.heroTitle;
+  if(document.getElementById('aboutHeroSub') && a.heroSub) document.getElementById('aboutHeroSub').textContent = a.heroSub;
+  if(document.getElementById('aboutHeroImg') && a.heroImg) document.getElementById('aboutHeroImg').src = a.heroImg;
+  if(document.getElementById('aboutTitle') && a.title) document.getElementById('aboutTitle').textContent = a.title;
+  if(document.getElementById('aboutStory') && a.story) document.getElementById('aboutStory').textContent = a.story;
+  if(document.getElementById('aboutQuote') && a.quote) document.getElementById('aboutQuote').innerHTML = a.quote;
+  if(document.getElementById('aboutImg1') && a.img) document.getElementById('aboutImg1').src = a.img;
+}
+
+function renderHomepageHome(){
+  const c = websiteConfig || editorConfig || {};
+
+  // HOME STATS - same design: <div><b>120+</b><span>Luxury Rooms</span></div>
+  const statsEl = document.getElementById('homeStatsGrid');
+  if(statsEl){
+    const stats = (c.homeStats && c.homeStats.length) ? c.homeStats : [
+      {value:'120+', label:'Luxury Rooms'},
+      {value:'15k+', label:'Happy Guests'},
+      {value:'4.9★', label:'Guest Rating'},
+      {value:'24/7', label:'Power & Service'},
+    ];
+    statsEl.innerHTML = stats.map(s=>`<div><b>${s.value}</b><span>${s.label}</span></div>`).join('');
+  }
+
+  // WHY LUMINA - same design: why-img-card + why-img-overlay + why-img-text
+  const whyEl = document.getElementById('whyGrid');
+  if(whyEl){
+    const why = (c.whyList && c.whyList.length) ? c.whyList : [
+      {tag:'24HRS OPEN', title:'Infinity Pool + Sky Bar', desc:'Swim under the stars. Sunset view over Nsukka hills.', img:'https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=800&q=80'},
+      {tag:"CHEF'S TABLE", title:'Nigerian Flavours, Elevated', desc:'From ofe nsala to continental — served in-room in 15 mins.', img:'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&q=80'},
+      {tag:'KING BEDS', title:'Sleep Like Royalty', desc:'Blackout curtains, rain shower & premium toiletries.', img:'https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800&q=80'},
+      {tag:'NEVER A BLACKOUT', title:'24/7 Power & Security', desc:'CCTV, keycard & trained security, day and night.', img:'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80'},
+    ];
+    whyEl.innerHTML = why.map(w=>`
+      <div class="why-img-card" onclick="showPage('rooms')">
+        <img src="${w.img}" alt="${w.title}">
+        <div class="why-img-overlay"></div>
+        <div class="why-img-text">
+          <span class="why-img-tag">${w.tag}</span>
+          <h3>${w.title}</h3>
+          <p>${w.desc}</p>
+          <span class="why-img-link">Explore Rooms →</span>
+        </div>
+      </div>`).join('');
+  }
+
+  // LOCATION CTA + WHATSAPP - from Hotel Info
+  const h = c.hotel||{};
+  if(document.getElementById('homeCtaText') && h.address) document.getElementById('homeCtaText').textContent = h.address;
+  if(document.getElementById('homeCtaWa') && h.whatsapp) document.getElementById('homeCtaWa').href = 'https://wa.me/' + h.whatsapp;
+  if(document.getElementById('homeCtaTitle') && c.home && c.home.ctaTitle) document.getElementById('homeCtaTitle').innerHTML = c.home.ctaTitle;
+  if(document.getElementById('heroRating') && c.home && c.home.rating) document.getElementById('heroRating').innerHTML = c.home.rating;
 }
